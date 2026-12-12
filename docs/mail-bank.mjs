@@ -1,4 +1,4 @@
-import {EARLY_EXIT_EMAIL,validateCatalog} from './engine.mjs?v=7';
+import {EARLY_EXIT_EMAIL,validateCatalog} from './engine.mjs?v=8';
 
 export const MAIL_BANK_VERSION='wonderland-v4';
 export const MAIL_BANK_FILES=Object.freeze(['general','tier-2','executive']);

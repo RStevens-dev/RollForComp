@@ -18,7 +18,7 @@ For GitHub Pages, choose **Settings → Pages → Deploy from a branch → main 
 
 ## Case catalog
 
-The `wonderland-v6` catalog builds on the v5 rebalance of the original v4 case bank. The bank combines the earlier cases with the three files in `docs/catalog/bank-v4/`: General, Tier 2, and Executive Support. There are 350 opening tickets: 150 General (Probation and Tier 1), 100 Tier 2, and 100 Executive Support. Training, Staff Mail, follow-ups, and the special early-exit email do not count toward 350.
+The `wonderland-v7` catalog builds on the v5 rebalance of the original v4 case bank. The bank combines the earlier cases with the three files in `docs/catalog/bank-v4/`: General, Tier 2, and Executive Support. There are 350 opening tickets: 150 General (Probation and Tier 1), 100 Tier 2, and 100 Executive Support. Training, Staff Mail, follow-ups, and the special early-exit email do not count toward 350.
 
 Use a stable ID for each email. Give each reply its own draft, tie any evidence gate to an actual record ID, and write success, partial, and setback outcomes for rollable replies. Mark genuinely absurd openers with `wild: true`. A follow-up is a playable email marked `callback: true`; the specific reply and outcome that schedules it lists its ID under `follow`. Follow-ups cannot jump to a higher rank.
 
@@ -30,7 +30,7 @@ Future case editing can use the same schema to create and validate an export. Th
 
 The original 22 Probation cases and optional staff emails remain in the game. Staff mail never spends a turn. The shuttle, Duke, and animatronic cases use written drafts and alternate wording unlocked by specific evidence. The animatronic callbacks retain the exact prior reply. Guest email remains text-only.
 
-Existing v1 through v5 shifts still load their original catalogs and use their original rules. When those shifts finish, the next shift starts with the v6 catalog. Help includes save export/import and optional sound. Sent moments can be copied or saved as an image without sharing player progress or identity. The game still uses no editor or server.
+Existing v1 through v6 shifts still load their original catalogs and use their original rules. When those shifts finish, the next shift starts with the v7 catalog. Help includes save export/import and optional sound. Sent moments can be copied or saved as an image without sharing player progress or identity. The game still uses no editor or server.
 
 
 ## Support ranks
@@ -54,4 +54,4 @@ When a refund is verified, you can pay it in full, short the tax, or deny it. Th
 
 ## Checking records
 
-The Send button never requires a record check. Checking the records relevant to the selected reply gives +2 on ordinary rolls and allows June’s help. Sending unchecked raises the target by up to 3. Success earns a June call; a miss loses judgment and adds a warning, or two for an unchecked natural 1. Three warnings end a shift. A natural 20 cannot undo an expired offer or complete a still-unverified handoff.
+The Send button never requires a record check. Checking the records lets you see whether they back your draft or contradict it, and allows June’s help. V7 applies a hidden signed modifier on ordinary rolls; the reader shows the actual records and outcome, never the number. Sending unchecked raises the target by up to 3. Success earns a June call; a miss loses judgment and adds a warning, or two for an unchecked natural 1. Three warnings end a shift. A natural 20 cannot undo an expired offer or complete a still-unverified handoff.

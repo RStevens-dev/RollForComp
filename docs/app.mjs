@@ -1,10 +1,10 @@
-import {SAVE_KEY,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=7';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=7';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=7';
+import {SAVE_KEY,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=8';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=8';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=8';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
-const currentCatalog=OPEN_MAIL_VERSION,careerVersion='wonderland-v3',packs=new Map();
+const currentCatalog=INSTINCT_VERSION,careerVersion='wonderland-v3',packs=new Map();
 const fetchCatalog=async version=>{
  const response=await fetch('./catalog/'+version+'.json');
  if(!response.ok)throw Error('Couldn’t load the case catalog.');
@@ -13,11 +13,11 @@ const fetchCatalog=async version=>{
  return value;
 };
 const loadPack=async version=>{
- if(!['wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(!['wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
   const request=(async()=>{
-   if(version===currentCatalog)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
-   if(version===OPEN_TRAINING_VERSION)return validateCatalog({...await loadPack(careerVersion),version});
+   if(version===currentCatalog||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
+   if(version===INSTINCT_TRAINING_VERSION||version===OPEN_TRAINING_VERSION)return validateCatalog({...await loadPack(careerVersion),version});
    if(version===RISK_CATALOG_VERSION)return rebalanceCatalog(await loadPack(MAIL_BANK_VERSION));
    if(version===MAIL_BANK_VERSION)return mailBankCatalog(...await Promise.all([
     loadPack(careerVersion),
@@ -180,9 +180,8 @@ function renderCase(c,r,e=null){
   const award=(e.bonusAwarded?'<p class="bonus-note"><strong>Finance bonus earned.</strong> On an unrelated note, June would like a word.</p>':'')+
    (e.unlockFinish?'<p class="bonus-note"><strong>New dice finish: The Clawback.</strong> Something is scratching inside the box. Equip it in Help and settings.</p>':'');
   const evidenceResult=e.unchecked?
-   '<p class="muted">'+(e.uncheckedReward?'The gamble paid off. You earned one call to June.':
-    'Unchecked miss: '+e.warnings+(e.warnings===1?' warning.':' warnings.')+' Judgment took a hit.')+'</p>':
-   (e.evidenceBonus?'<p class="muted">Checked records gave this roll +2.</p>':'');
+   '<p class="muted">'+(e.uncheckedReward?'June saw the reply land. She’ll take another call from you this shift.':
+    'June saw the unchecked reply come back. She’s making a note in your file.')+'</p>':'';
   const roll=e.face===null?(e.status==='Handed off'?'Filed and assigned':'Filed without a roll'):'Rolled '+e.face+(e.assisted?' · June helped':'');
   const guidance=r.mode==='training'&&e.face!==null?(e.face===1?'A natural 1 causes a setback even with help.':e.face===20?'A natural 20 succeeds on its own.':e.assistImpact?'June’s help improved what you were able to deliver.':e.assisted?'June helped, but it didn’t change this outcome.':'The die decided whether the park could deliver your reply.'):'';
   const next=r.queue[0]&&!finished(r)?'<button type="button" class="primary" data-case="'+esc(r.queue[0].id)+'">Open next email</button>':'';
@@ -198,9 +197,8 @@ function renderCase(c,r,e=null){
   const canRoll=!!o&&(o.target!==null||valid.unchecked);
   const rollLabel=o?.refundAction==='full'?'Pay refund &amp; roll for review':o?.refundAction==='short'?'Pay minus tax &amp; roll':
    o?.refundAction==='deny'?'Deny refund &amp; roll':o?.closeCheck?'Send reply &amp; roll follow-through':valid.unchecked?'Roll &amp; send unchecked':'Roll d20 &amp; send';
-  const evidenceNote=!o?'':valid.expired?'<p class="awaiting">This offer has expired. You can send it, but the resort cannot deliver it.'+(valid.unchecked?' Sending it unchecked also adds a warning.':'')+'</p>':
-   valid.unchecked?'<p class="awaiting"><strong>Unchecked reply.</strong> Harder roll. Win a June call if it works; a miss costs judgment and adds a warning. An unchecked natural 1 adds two.</p>':
-   valid.checked&&canRoll?'<p class="muted"><strong>Records checked:</strong> +2 on ordinary rolls.</p>':'';
+  const evidenceNote=!o?'':valid.expired?'<p class="awaiting">This offer has expired. You can send it, but the resort cannot deliver it.'+(valid.unchecked?' The draft is also unchecked.':'')+'</p>':
+   valid.unchecked?'<p class="awaiting"><strong>Unchecked reply.</strong> You haven’t read all the records behind this draft.</p>':'';
   if(deadline!==null)content+='<p class="awaiting">'+(deadline?esc(c.deadlineLabel??'The window closes')+' after '+deadline+(deadline===1?' more reply.':' more replies.'):esc(c.expired??'The time-sensitive options have expired. You can still handle the case.'))+'</p>';
   if(c.kind==='escalation')content+='<p class="awaiting">Escalation required. This case does not use dice.</p>';
   if(c.training&&c.blocked)content+='<p class="muted image-help">The resort blocks image previews. This notice doesn’t tell you whether the claim is true.</p>';
@@ -260,7 +258,7 @@ async function start(mode){
  const rank=old?.mode==='full'?review(old).nextRank:0;
  const carry=carryFrom(old);
  try{
-  const nextPack=await loadPack(mode==='training'?OPEN_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
+  const nextPack=await loadPack(mode==='training'?INSTINCT_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
   usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
   if(mode==='training')void loadPack(currentCatalog).catch(()=>{});

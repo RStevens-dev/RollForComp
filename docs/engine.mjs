@@ -8,8 +8,11 @@ export const EARLY_EXIT_EMAIL='early-exit-error';
 export const RISK_CATALOG='wonderland-v5';
 export const OPEN_MAIL_VERSION='wonderland-v6';
 export const OPEN_TRAINING_VERSION='wonderland-training-v6';
-const openMail=version=>version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
-const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION;
+export const INSTINCT_VERSION='wonderland-v7';
+export const INSTINCT_TRAINING_VERSION='wonderland-training-v7';
+const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION;
+const openMail=version=>hiddenEvidence(version)||version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
+const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION;
 const rotatesOpeners=version=>version==='wonderland-v4'||tracksIntegrity(version);
 const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
  Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
@@ -35,6 +38,7 @@ export function validateCatalog(pack){
   for(const o of c.choices){
    if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(rotatesOpeners(pack.version)&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
+   if(o.evidenceImpact!==undefined&&(!Number.isInteger(o.evidenceImpact)||!o.evidenceImpact||Math.abs(o.evidenceImpact)>4))fail('Invalid evidence impact: '+c.id);
    if(o.filedFollow&&o.filedFollow!==o.follow?.success)fail('Invalid filed follow-up: '+c.id);
    if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
    if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
@@ -155,6 +159,26 @@ export function updateDraft(run,id,patch){
  if(!run.queue.some(q=>q.id===id)||finished(run))return run;
  return {...run,drafts:{...run.drafts,[id]:{...draftFor(run,id),...patch}}};
 }
+// These are authored mismatches: the record contradicts the reason given,
+// or it supports a different promise more directly. Magnitudes are stable per
+// reply, not rolled again or tied to the player's seed.
+const evidenceExceptions=new Map([
+ ['animatronic-transfer|deny-cord',-3], // The cord is a prop, not the deciding record.
+ ['animatronic-transfer|approve-contract',4], // The signed contract supports a staffed move.
+ ['shuttle|photo',-1], // A photo can't stand in for the prepaid breakfast.
+ ['monster|key',-1], // Ownership is already verified; retrieval doesn't need the tag.
+ ['view|tomorrow',-1] // The record supports a refund, not a promise about tomorrow.
+]);
+function evidenceFit(c,o,d){
+ const override=o.evidenceImpact??evidenceExceptions.get(c.id+'|'+o.id);
+ if(override!==undefined)return override;
+ if(o.refundAction==='deny'||o.judgment===0)return -4;
+ if(o.refundAction==='short')return -2;
+ if(o.refundAction==='full')return 2;
+ if(o.clueDraft&&d.records.includes(o.clueDraft.record))return 4;
+ if(!o.requires?.length)return 1;
+ return 1+hash(c.id+'|evidence|'+o.id)%4;
+}
 export function resolve(pack,run,id,{testFace}={}){
  if(finished(run))throw Error('This shift is already filed.');
  const c=pack.cases.find(x=>x.id===id),d=draftFor(run,id),o=c&&choiceFor(c,d.choice);
@@ -166,7 +190,7 @@ export function resolve(pack,run,id,{testFace}={}){
  const target=unchecked?Math.min(20,(o.target??10)+3):o.target;
  if(testFace!==undefined&&(!Number.isInteger(testFace)||testFace<1||testFace>20))throw Error('Invalid test roll');
  const face=rolled?(testFace??dieFace(run.seed,id)):null,assisted=rolled&&!unchecked&&d.assist&&run.calls>0;
- const evidenceBonus=checked&&rolled&&face!==1&&face!==20?2:0;
+ const evidenceBonus=checked&&rolled&&face!==1&&face!==20?(hiddenEvidence(run.catalog)?evidenceFit(c,o,d):2):0;
  const total=face+evidenceBonus+(assisted?3:0);
  const tier=face===1?'one':expired?'setback':!rolled?'success':face===20?'twenty':total>=target?'success':!unchecked&&total>=target-2?'partial':'setback';
  const normalized=tier==='one'?'setback':tier==='twenty'?'success':tier;
@@ -187,7 +211,7 @@ export function resolve(pack,run,id,{testFace}={}){
  const assistImpact=assisted&&!expired&&face!==1&&face!==20&&solo!==tier;
  const judgment=run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2);
  const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,
-  ...(openMail(run.catalog)?{unchecked,uncheckedReward,evidenceBonus,warnings}:{}),
+  ...(openMail(run.catalog)?{unchecked,uncheckedReward,warnings,...(hiddenEvidence(run.catalog)?{}:{evidenceBonus})}:{}),
   reason:expired?'The reply promised something after its deadline.':uncheckedMiss?'The reply went out without checking the records and came back unresolved.':o.reason??'',
   prior:run.queue.find(q=>q.id===id)?.prior??null,
   score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:uncheckedMiss||expired?0:judgment}};
