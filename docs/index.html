@@ -7,7 +7,7 @@
 <meta name="description" content="Work the Guest Relations inbox at Wonderland World. Check the records, choose your reply, and roll a d20.">
 <title>RollForComp · Wonderland World</title>
 <link rel="stylesheet" href="./styles.css?v=6">
-<script type="module" src="./app.mjs?v=6"></script>
+<script type="module" src="./app.mjs?v=7"></script>
 </head>
 <body>
 <a class="skip" href="#message">Skip to message</a>
@@ -26,7 +26,7 @@
 </dialog>
 <dialog id="preferences" aria-labelledby="preferences-title">
 <div class="dialog-head"><h2 id="preferences-title">Help and settings</h2><button id="close-preferences" type="button">Close</button></div>
-<p class="prefs-copy">Open any available email. Reading and checking records cost no time. Sending a reply advances the shift. The d20 settles uncertain plans, never what the resort owes. A strong full-shift review unlocks the next support rank. Earlier cases stay in rotation. Ending a shift early drops you one rank; Probation is the floor.</p>
+<p class="prefs-copy">Open any available email. Reading and checking records cost no time. Sending a reply advances the shift. The d20 settles uncertain plans, never what the resort owes. A strong full-shift review unlocks the next support rank. Earlier cases stay in rotation. Checked records give +2 on ordinary rolls. An unchecked reply is harder, but success earns a June call. An unchecked miss adds a warning, or two on a natural 1. Ending a shift early yourself drops you one rank; Probation is the floor.</p>
 <label class="prefs-control"><input type="checkbox" id="sound"> Play short roll sounds</label>
 <div id="finish-control" class="prefs-control" hidden><label for="dice-finish">Dice finish</label> <select id="dice-finish"><option value="standard">Standard</option><option value="clawback">The Clawback (cursed)</option></select><p class="muted">The finish does not change the odds.</p></div><p class="muted">Saves stay on this browser. Importing a save replaces the current one after confirmation.</p>
 <div class="actions"><button class="secondary" type="button" data-act="export">Export saved data</button><button class="secondary" type="button" data-act="import">Import a save</button></div>

@@ -1,4 +1,4 @@
-import {hash,validateCatalog} from './engine.mjs?v=6';
+import {hash,validateCatalog} from './engine.mjs?v=7';
 
 export const RISK_CATALOG_VERSION='wonderland-v5';
 // Reviewed against the payment, booking, or ticketing evidence in the source email.
