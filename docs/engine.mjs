@@ -1,5 +1,5 @@
 export const SAVE_KEY='rollforcomp.save.v1';
-export const RULES=1, SHIFT_LENGTH=10, WINDOW=3;
+export const RULES=2, SHIFT_LENGTH=10, WINDOW=3;
 export const statuses=['Resolved','Handed off','Pending verification','Partial','Still open'];
 export function validateCatalog(pack){
  const fail=msg=>{throw Error(msg)};
@@ -15,6 +15,8 @@ export function validateCatalog(pack){
   for(const o of c.choices){
    if(!o.id||opts.has(o.id)||!o.label||!o.detail||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
+   if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
+   if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
    if(o.target!==null&&(!Number.isInteger(o.target)||o.target<2||o.target>20||!o.outcomes.partial||!o.outcomes.setback))fail('Invalid check: '+c.id);
    if((c.kind==='verification'||c.kind==='escalation')&&(o.target!==null||o.status==='Resolved'))fail('Policy case cannot be closed by a roll');
    if(c.remedy&&!(o.requires??[]).includes(c.remedy.record))fail('Entitlement missing evidence gate: '+c.id);
@@ -22,7 +24,18 @@ export function validateCatalog(pack){
   if(c.deadline&&(!Number.isInteger(c.deadline)||c.deadline<1||c.choices.every(o=>o.expires)))fail('Invalid deadline');
  }
  for(const c of pack.cases)for(const o of c.choices)for(const [tier,id] of Object.entries(o.follow??{})){
-  if(!ids.get(id)?.callback||c.callback||!['success','partial','setback','one','twenty'].includes(tier))fail('Invalid follow-up: '+id);
+  if(!ids.get(id)?.callback||id===c.id||!['success','partial','setback','one','twenty'].includes(tier))fail('Invalid follow-up: '+id);
+ }
+ const hasLoop=(id,path=new Set())=>{
+  if(path.has(id))return true;
+  const next=new Set([...path,id]);
+  return ids.get(id).choices.some(o=>Object.values(o.follow??{}).some(x=>hasLoop(x,next)));
+ };
+ for(const id of ids.keys())if(hasLoop(id))fail('Circular follow-up: '+id);
+ const bulletins=new Set();
+ for(const b of pack.bulletins??[]){
+  if(!/^[a-z0-9-]+$/.test(b.id)||ids.has(b.id)||bulletins.has(b.id)||!Object.hasOwn(pack.parks,b.park)||![b.subject,b.sender,b.body].every(v=>typeof v==='string'&&v.trim()))fail('Invalid bulletin');
+  bulletins.add(b.id);
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
  return pack;
@@ -36,10 +49,14 @@ export const dieFace=(seed,id)=>1+(hash(seed+'|roll|'+id)%20);
 const unit=s=>hash(s)/4294967296;
 export const choiceFor=(c,id)=>c.choices.find(o=>o.id===id);
 export const draftFor=(run,id)=>run.drafts[id]??{choice:null,records:[],assist:false};
+export function replyFor(c,o,d){
+ if(!o)return '';
+ return o.clueDraft&&d.records.includes(o.clueDraft.record)?o.clueDraft.text:o.draft??o.detail;
+}
 export function allowed(run,c,o){
  const item=run.queue.find(q=>q.id===c.id);
  if(!item||!o)return {ok:false,reason:'This case is not available.'};
- if(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline)return {ok:false,reason:'The window for this reply has passed.'};
+ if(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline)return {ok:false,expired:true,reason:c.expired??'The window for this reply has passed.'};
  const missing=(o.requires??[]).find(id=>!draftFor(run,c.id).records.includes(id));
  if(missing)return {ok:false,reason:'Check '+c.records.find(r=>r.id===missing).label+' first.'};
  return {ok:true};
@@ -65,8 +82,14 @@ export function deal(run){
 }
 export function newRun(pack,seed,mode='full',carry=null){
  const cases=pack.cases.filter(c=>!c.training&&!c.callback).map(c=>c.id);
- const pool=mode==='training'?[pack.cases.find(c=>c.training).id]:cases.sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
- return deal({rules:RULES,catalog:pack.version,seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:carry?.pending??[],misses:carry?.misses??0,callbacks:0});
+ let pool=mode==='training'?[pack.cases.find(c=>c.training).id]:cases.sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
+ const rules=pack.version==='wonderland-v1'?1:RULES;
+ if(rules===2&&mode==='full'&&!carry){
+  const lead=['duke','animatronic-transfer','badge'].filter(id=>pool.includes(id));
+  pool=[...lead,...pool.filter(id=>!lead.includes(id))];
+ }
+ const known=new Set(pack.cases.filter(c=>c.callback).map(c=>c.id));
+ return deal({rules,catalog:pack.version,seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
 }
 export const finished=r=>r.entries.length===r.limit||r.strikes>=3;
 export function updateDraft(run,id,patch){
@@ -85,12 +108,15 @@ export function resolve(pack,run,id,{testFace}={}){
  const normalized=tier==='one'?'setback':tier==='twenty'?'success':tier;
  const line=o.outcomes[tier]??o.outcomes[normalized];
  const status=normalized==='success'?o.status:normalized==='partial'?'Partial':'Still open';
- const remedy=c.remedy?.text??'';
- const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,prior:run.queue.find(q=>q.id===id)?.prior??null,
-  score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:o.id==='verify'?1:2}};
+ const remedy=o.includesRemedy?'':c.remedy?.text??'';
+ const reply=replyFor(c,o,d);
+ const solo=face>=o.target?'success':face>=o.target-2?'partial':'setback';
+ const assistImpact=assisted&&face!==1&&face!==20&&solo!==tier;
+ const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,reason:o.reason??'',prior:run.queue.find(q=>q.id===id)?.prior??null,
+  score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2)}};
  const pending=run.pending.slice(), follow=o.follow?.[tier]??o.follow?.[normalized];
  if(follow&&!pending.some(x=>x.id===follow)&&!run.queue.some(x=>x.id===follow)&&!run.entries.some(x=>x.id===follow)){
-  pending.push({id:follow,after:run.clock+3,prior:{id,subject:c.subject,choice:o.label}});
+  pending.push({id:follow,after:run.clock+3,prior:{id,root:run.queue.find(q=>q.id===id)?.prior?.root??id,subject:c.subject,choice:o.label,reply,status}});
  }
  const drafts={...run.drafts};delete drafts[id];
  const next={...run,entries:[...run.entries,e],drafts,queue:run.queue.filter(q=>q.id!==id),clock:run.clock+1,pending,calls:run.calls-Number(assisted)+Number(face===20),strikes:face===1?run.strikes+1:face===20?0:run.strikes};
@@ -101,20 +127,27 @@ export function review(run){
  for(const e of run.entries)for(const k of Object.keys(sums))if(e.score[k]!==null){sums[k][0]+=e.score[k];sums[k][1]+=2;}
  const [earned,max]=Object.values(sums).reduce(([a,b],[x,y])=>[a+x,b+y],[0,0]),ratio=max?earned/max:0;
  const grade=run.strikes>=3?'Shift ended early':ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1]?'Probation passed':ratio>=.55?'Probation extended':'More shadowing needed';
- const latest=new Map();for(const e of run.entries)latest.set(e.prior?.id??e.id,e);
+ const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
  const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
- return {grade,sums,unresolved,win:run.entries.find(e=>e.status==='Resolved')??run.entries.find(e=>e.status==='Handed off'),pending:run.pending.length};
+ const win=run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
+ const miss=run.entries.find(e=>e.score.judgment===0)??run.entries.find(e=>e.score.judgment===1)??run.entries.find(e=>e.score.promises===0);
+ const [judged,judgmentMax]=sums.judgment;
+ const reason=run.strikes>=3?'Three uncleared warnings ended the shift.':grade==='Probation passed'?'You kept enough guest commitments and made sound judgment calls.':
+  judgmentMax&&judged/judgmentMax<.75?'Judgment held this review back. Make fewer promises until you know which department can deliver them.':
+  'Too many plans ended without a confirmed next step. Try a reply the resort can deliver before the guest leaves.';
+ return {grade,sums,unresolved,win,miss,reason,pending:run.pending.length+(run.strikes>=3?run.queue.filter(q=>q.prior).length:0)};
 }
 export function decodeSave(raw,pack){
  const s=JSON.parse(raw);
  if(s?.schema!==1||!['welcome','run','review'].includes(s.screen))throw Error('Unrecognized save');
  if(s.screen==='welcome'&&s.run===null)return s;
  const r=s.run,ids=new Set(pack.cases.map(c=>c.id));
- if(!r||r.rules!==RULES||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
+ if(!r||r.rules!==(pack.version==='wonderland-v1'?1:RULES)||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
   r.limit!==(r.mode==='training'?1:SHIFT_LENGTH)||!Array.isArray(r.entries)||r.entries.length>r.limit||
-  !r.entries.every(e=>ids.has(e.id)&&e.score&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||
+  !r.entries.every(e=>ids.has(e.id)&&typeof e.line==='string'&&typeof e.choice==='string'&&typeof e.subject==='string'&&e.score&&
+   ['resolution','promises','judgment'].every(k=>[null,0,1,2].includes(e.score[k]))&&[null,...Array.from({length:20},(_,i)=>i+1)].includes(e.face)&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||
   !r.queue.every(q=>ids.has(q.id))||!Array.isArray(r.pool)||!r.pool.every(id=>ids.has(id))||
-  !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id))||!r.drafts||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
-  (s.screen==='review'&&!finished(r)))throw Error('Save needs its original game or catalog version');
+  !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id)&&Number.isInteger(q.after))||!r.drafts||typeof r.drafts!=='object'||Array.isArray(r.drafts)||!Object.entries(r.drafts).every(([id,d])=>ids.has(id)&&d&&Array.isArray(d.records)&&d.records.every(x=>typeof x==='string'))||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
+  (s.screen==='review'&&!finished(r))||r.entries.length+r.queue.length>r.limit||new Set([...r.entries,...r.queue].map(x=>x.id)).size!==r.entries.length+r.queue.length)throw Error('Save needs its original game or catalog version');
  return s;
 }
