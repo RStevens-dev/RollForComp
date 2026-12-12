@@ -1,5 +1,14 @@
 export const SAVE_KEY='rollforcomp.save.v1';
-export const RULES=2, SHIFT_LENGTH=10, WINDOW=3;
+export const RULES=3, SHIFT_LENGTH=10, WINDOW=3;
+export const SUPPORT_RANKS=Object.freeze(['Probation','Tier 1','Tier 2','Executive Support']);
+const validRank=rank=>Number.isInteger(rank)&&rank>=0&&rank<SUPPORT_RANKS.length;
+const rulesFor=version=>version==='wonderland-v1'?1:version==='wonderland-v2'?2:RULES;
+export const caseRank=c=>c.rank??0;
+export function careerCatalog(base,extension){
+ if(base.version!=='wonderland-v2'||extension?.version!=='wonderland-v3'||!Array.isArray(extension.cases)||
+    !extension.cases.every(c=>validRank(c.rank)&&c.rank>0&&!c.training))throw Error('Career catalog mismatch');
+ return validateCatalog({...base,version:extension.version,cases:[...base.cases,...extension.cases]});
+}
 export const statuses=['Resolved','Handed off','Pending verification','Partial','Still open'];
 export function validateCatalog(pack){
  const fail=msg=>{throw Error(msg)};
@@ -7,6 +16,7 @@ export function validateCatalog(pack){
  const ids=new Map();
  for(const c of pack.cases){
   if(!/^[a-z0-9-]+$/.test(c.id)||ids.has(c.id)||!Object.hasOwn(pack.parks,c.park)||![c.land,c.subject,c.sender,c.body].every(s=>typeof s==='string'&&s.trim()))fail('Invalid case: '+c.id);
+  if(!validRank(caseRank(c))||(c.training&&caseRank(c)!==0))fail('Invalid support rank: '+c.id);
   ids.set(c.id,c);
   const rs=new Set(c.records.map(r=>r.id));
   if(rs.size!==c.records.length||!c.records.every(r=>r.id&&r.label&&r.text))fail('Invalid records: '+c.id);
@@ -24,7 +34,7 @@ export function validateCatalog(pack){
   if(c.deadline&&(!Number.isInteger(c.deadline)||c.deadline<1||c.choices.every(o=>o.expires)))fail('Invalid deadline');
  }
  for(const c of pack.cases)for(const o of c.choices)for(const [tier,id] of Object.entries(o.follow??{})){
-  if(!ids.get(id)?.callback||id===c.id||!['success','partial','setback','one','twenty'].includes(tier))fail('Invalid follow-up: '+id);
+  if(!ids.get(id)?.callback||caseRank(ids.get(id))>caseRank(c)||id===c.id||!['success','partial','setback','one','twenty'].includes(tier))fail('Invalid follow-up: '+id);
  }
  const hasLoop=(id,path=new Set())=>{
   if(path.has(id))return true;
@@ -38,6 +48,7 @@ export function validateCatalog(pack){
   bulletins.add(b.id);
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
+ if(pack.version==='wonderland-v3'&&SUPPORT_RANKS.slice(1).some((_,i)=>pack.cases.filter(c=>!c.callback&&caseRank(c)===i+1).length<2))fail('Each promoted rank needs at least two opening cases');
  return pack;
 }
 export function hash(text){
@@ -55,7 +66,7 @@ export function replyFor(c,o,d){
 }
 export function allowed(run,c,o){
  const item=run.queue.find(q=>q.id===c.id);
- if(!item||!o)return {ok:false,reason:'This case is not available.'};
+ if(!item||!o||(run.rules>=3&&caseRank(c)>run.rank))return {ok:false,reason:'This case is not available.'};
  if(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline)return {ok:false,expired:true,reason:c.expired??'The window for this reply has passed.'};
  const missing=(o.requires??[]).find(id=>!draftFor(run,c.id).records.includes(id));
  if(missing)return {ok:false,reason:'Check '+c.records.find(r=>r.id===missing).label+' first.'};
@@ -64,8 +75,10 @@ export function allowed(run,c,o){
 export function deal(run){
  const next={...run,pending:run.pending.slice(),pool:run.pool.slice(),queue:run.queue.slice()};
  while(next.queue.length<(run.mode==='training'?1:WINDOW)&&next.entries.length+next.queue.length<next.limit){
-  const eligible=next.pending.filter(p=>p.after<=next.clock);
   const slot=next.entries.length+next.queue.length;
+  // A promoted shift opens with two rank-specific emails and one lower-rank email.
+  // The normal callback draw resumes as each of those first emails is handled.
+  const eligible=next.rules>=3&&next.rank>0&&slot<WINDOW?[]:next.pending.filter(p=>p.after<=next.clock);
   const chance=Math.min(.68,.08+.10*next.misses);
   if(eligible.length&&next.callbacks<3&&unit(next.seed+'|draw|'+slot)<chance){
    const pick=eligible[Math.floor(unit(next.seed+'|pick|'+slot)*eligible.length)];
@@ -80,16 +93,25 @@ export function deal(run){
  }
  return next;
 }
-export function newRun(pack,seed,mode='full',carry=null){
- const cases=pack.cases.filter(c=>!c.training&&!c.callback).map(c=>c.id);
- let pool=mode==='training'?[pack.cases.find(c=>c.training).id]:cases.sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
- const rules=pack.version==='wonderland-v1'?1:RULES;
- if(rules===2&&mode==='full'&&!carry){
+export function newRun(pack,seed,mode='full',carry=null,rank=0){
+ const rules=rulesFor(pack.version);
+ if(rules<3||mode==='training')rank=0;
+ if(!validRank(rank))throw Error('Unknown support rank');
+ const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
+ const cases=accessible.filter(c=>!c.training&&!c.callback);
+ let pool=mode==='training'?[accessible.find(c=>c.training).id]:cases.map(c=>c.id).sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
+ if(mode==='full'&&rules>=2&&!carry&&rank===0){
   const lead=['duke','animatronic-transfer','badge'].filter(id=>pool.includes(id));
   pool=[...lead,...pool.filter(id=>!lead.includes(id))];
  }
- const known=new Set(pack.cases.filter(c=>c.callback).map(c=>c.id));
- return deal({rules,catalog:pack.version,seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
+ if(mode==='full'&&rank>0){
+  const ranks=new Map(cases.map(c=>[c.id,caseRank(c)]));
+  const same=pool.filter(id=>ranks.get(id)===rank).slice(0,2),lower=pool.find(id=>ranks.get(id)<rank);
+  const lead=[same[0],lower,same[1]];
+  pool=[...lead,...pool.filter(id=>!lead.includes(id))];
+ }
+ const known=new Set(accessible.filter(c=>c.callback).map(c=>c.id));
+ return deal({rules,catalog:pack.version,...(rules>=3?{rank}:{}),seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
 }
 export const finished=r=>r.entries.length===r.limit||r.strikes>=3;
 export function updateDraft(run,id,patch){
@@ -126,23 +148,28 @@ export function review(run){
  const sums={resolution:[0,0],promises:[0,0],judgment:[0,0]};
  for(const e of run.entries)for(const k of Object.keys(sums))if(e.score[k]!==null){sums[k][0]+=e.score[k];sums[k][1]+=2;}
  const [earned,max]=Object.values(sums).reduce(([a,b],[x,y])=>[a+x,b+y],[0,0]),ratio=max?earned/max:0;
- const grade=run.strikes>=3?'Shift ended early':ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1]?'Probation passed':ratio>=.55?'Probation extended':'More shadowing needed';
+ const rank=run.rules>=3?run.rank:0;
+ const passed=ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1];
+ const grade=run.strikes>=3?'Shift ended early':passed?(rank?'Strong shift':'Probation passed'):ratio>=.55?(rank?'Keep practicing':'Probation extended'):'More shadowing needed';
+ const nextRank=run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
  const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
  const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
  const win=run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
  const miss=run.entries.find(e=>e.score.judgment===0)??run.entries.find(e=>e.score.judgment===1)??run.entries.find(e=>e.score.promises===0);
  const [judged,judgmentMax]=sums.judgment;
- const reason=run.strikes>=3?'Three uncleared warnings ended the shift.':grade==='Probation passed'?'You kept enough guest commitments and made sound judgment calls.':
+ const reason=run.strikes>=3?'Three uncleared warnings ended the shift.':passed?'You kept enough guest commitments and made sound judgment calls.':
   judgmentMax&&judged/judgmentMax<.75?'Judgment held this review back. Make fewer promises until you know which department can deliver them.':
   'Too many plans ended without a confirmed next step. Try a reply the resort can deliver before the guest leaves.';
- return {grade,sums,unresolved,win,miss,reason,pending:run.pending.length+(run.strikes>=3?run.queue.filter(q=>q.prior).length:0)};
+ return {grade,rank,nextRank,sums,unresolved,win,miss,reason,pending:run.pending.length+(run.strikes>=3?run.queue.filter(q=>q.prior).length:0)};
 }
 export function decodeSave(raw,pack){
  const s=JSON.parse(raw);
  if(s?.schema!==1||!['welcome','run','review'].includes(s.screen))throw Error('Unrecognized save');
  if(s.screen==='welcome'&&s.run===null)return s;
- const r=s.run,ids=new Set(pack.cases.map(c=>c.id));
- if(!r||r.rules!==(pack.version==='wonderland-v1'?1:RULES)||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
+ const r=s.run,rules=rulesFor(pack.version);
+ const rank=rules>=3?r?.rank:0;
+ const ids=new Set(pack.cases.filter(c=>caseRank(c)<=rank).map(c=>c.id));
+ if(!r||!validRank(rank)||(r.mode==='training'&&rank!==0)||r.rules!==rules||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
   r.limit!==(r.mode==='training'?1:SHIFT_LENGTH)||!Array.isArray(r.entries)||r.entries.length>r.limit||
   !r.entries.every(e=>ids.has(e.id)&&typeof e.line==='string'&&typeof e.choice==='string'&&typeof e.subject==='string'&&e.score&&
    ['resolution','promises','judgment'].every(k=>[null,0,1,2].includes(e.score[k]))&&[null,...Array.from({length:20},(_,i)=>i+1)].includes(e.face)&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||

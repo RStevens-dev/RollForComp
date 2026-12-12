@@ -1,0 +1,747 @@
+{
+  "version": "wonderland-v3",
+  "cases": [
+    {
+      "id": "parade-quiet-lap",
+      "rank": 1,
+      "park": "everafter",
+      "land": "Crown Square",
+      "subject": "The quiet parade wasn’t on the map",
+      "sender": "Morgan Bell",
+      "body": "My dad needed a place to sit, so we took the supposedly boring side street. Then a tiny parade came through just for us. Our other kid missed it. Can we see it again without having to buy the parade package?",
+      "records": [
+        {
+          "id": "dispatch",
+          "label": "Procession dispatch note",
+          "text": "The three-float rehearsal uses the side street at 3:10. The blue bench is open to everyone; rehearsal timing is not guaranteed."
+        },
+        {
+          "id": "greeter",
+          "label": "Greeter standby roster",
+          "text": "A greeter can meet this party at the blue bench if the swing shift shows up. No ticket upgrade is required."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Send them to the blue bench",
+          "detail": "Name the free spot but don’t promise a rehearsal.",
+          "draft": "Try the blue bench on the side street at 3:10. You don’t need the package. This is a rehearsal, so I can’t promise a start time.",
+          "requires": [
+            "dispatch"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The whole family sees the miniature parade on the next pass. Dad waves like a head of state."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Ask a greeter to meet them",
+          "detail": "Trade a straightforward tip for a chance at an escort.",
+          "draft": "I’ll ask the next greeter to meet you by the blue bench and help your family find a seat together.",
+          "requires": [
+            "greeter"
+          ],
+          "target": 11,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The greeter gets them seated together before the first float.",
+            "partial": "The greeter finds a seat but arrives after float one.",
+            "setback": "The greeter was pulled to a gate; June asks you to send directions instead.",
+            "one": "Three greeters report to the box marked “blue bench,” which turns out to be on wheels.",
+            "twenty": "The parade captain gives the family a spare rehearsal pennant."
+          }
+        }
+      ]
+    },
+    {
+      "id": "scream-wrong-reel",
+      "rank": 1,
+      "park": "backlot",
+      "land": "Creature Coast",
+      "subject": "This is not my scream",
+      "sender": "Jamie Ortiz",
+      "body": "The photo kiosk sold us the full ride video. We’re in it, but the soundtrack is definitely a stranger loudly asking for their sunglasses. I want our own footage, not a refund and a free scream.",
+      "records": [
+        {
+          "id": "clip",
+          "label": "Media booth timeline",
+          "text": "The vehicle timestamp isolates a clean track; the paid video has a replacement slot."
+        },
+        {
+          "id": "desk",
+          "label": "Media desk terms",
+          "text": "The desk can replace the clips with a still from the same car, or send a no-charge reconstruction request. It cannot release anyone else’s raw audio."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Rebuild the correct soundtrack",
+          "detail": "Ask the booth for the take from their own car.",
+          "draft": "I’ll ask the booth to rebuild your clip from your vehicle’s timestamp. We won’t use another rider’s audio.",
+          "requires": [
+            "clip"
+          ],
+          "target": 12,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The booth replaces the audio. Their own screams are somehow quieter.",
+            "partial": "The booth restores the middle of the clip; the opening remains silent.",
+            "setback": "The correct take exists, but the export fails. They keep the paid replacement slot.",
+            "one": "The export saves thirty seconds of somebody saying “Is this thing on?”",
+            "twenty": "The booth delivers the right clip and the still where Dad’s hat takes flight."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Exchange it for their best still",
+          "detail": "Use the Media Desk’s confirmed alternative.",
+          "draft": "We can swap the flawed video for a full-resolution still of your car at no charge, if that works for you.",
+          "requires": [
+            "desk"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "They pick the exact frame where everyone has the same face."
+          }
+        }
+      ]
+    },
+    {
+      "id": "locker-key-actor",
+      "rank": 1,
+      "park": "backlot",
+      "land": "The Midnight Lot",
+      "subject": "The coat check thinks I’m in the cast",
+      "sender": "Riley Avery",
+      "body": "I left my jacket in public coat check. The attendant says my number is on a prop tag and wants me to return a cape first. I came in as a patron and would love to leave as one.",
+      "records": [
+        {
+          "id": "claim",
+          "label": "Public coat-check scan",
+          "text": "Claim 61-A is the guest’s jacket. Prop inventory uses 61-P. The public locker must verify the original claim before release."
+        },
+        {
+          "id": "runner",
+          "label": "Wardrobe runner notes",
+          "text": "A wardrobe runner can escort the guest back to the correct public counter. Public staff still verify the claim."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Separate the two claim tags",
+          "detail": "Send the verified claim to the public counter.",
+          "draft": "Your claim is 61-A. Please show the original ticket at public coat check. No cape return is required.",
+          "requires": [
+            "claim"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "Public coat check verifies the ticket and returns the jacket. Wardrobe puts out a separate sign for capes."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Send a wardrobe runner",
+          "detail": "Try to save the guest a walk without skipping verification.",
+          "draft": "I’ll ask a wardrobe runner to walk you to the public counter. Keep your claim ticket handy so they can finish the release.",
+          "requires": [
+            "runner"
+          ],
+          "target": 10,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The runner takes them straight to the right counter.",
+            "partial": "The runner gets them to the counter, but there is a second queue.",
+            "setback": "The runner is called to a costume change; the public counter is still open.",
+            "one": "The runner arrives in a cape and has to check it first.",
+            "twenty": "The runner returns ahead of schedule with a “Patron, not cast” sticker."
+          }
+        }
+      ]
+    },
+    {
+      "id": "resort-anniversary-pie",
+      "rank": 1,
+      "park": "everafter",
+      "land": "Bramblecourt",
+      "subject": "We got someone else’s anniversary pie",
+      "sender": "Noor Patel",
+      "body": "Our reservation said “20 years.” The bakery took that as a serving count. We’re two people. The pie is on a rolling cart and the server asked where our group was hiding.",
+      "records": [
+        {
+          "id": "ticket",
+          "label": "Bramblecourt kitchen ticket",
+          "text": "The bakery made a twenty-serving pie from a “20 years” note. The couple paid for two portions. The counter has a small anniversary pie ready."
+        },
+        {
+          "id": "manager",
+          "label": "Bakery supervisor note",
+          "text": "The oversized pie could be boxed in staged portions if its carrier fits, but the porter cannot promise delivery to a hotel room."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Swap it for the pie they ordered",
+          "detail": "Correct the bakery’s note and keep the celebration.",
+          "draft": "We read “20 years” as “serve 20.” We have a two-person anniversary pie ready for your table at the price you already paid.",
+          "requires": [
+            "ticket"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The small pie arrives. The couple poses with the huge one before lunch service gets it."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Ask the bakery to box the monument",
+          "detail": "Try to let them keep the absurd mistake, without promising delivery.",
+          "draft": "If you want to keep the very large version, I’ll ask the bakery to box portions you can pick up yourselves. You won’t pay for our mistake.",
+          "requires": [
+            "manager"
+          ],
+          "target": 12,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The bakery packs the pie into four boxes and labels them “years 1–5” and so on.",
+            "partial": "The kitchen boxes what will fit and serves the rest to staff.",
+            "setback": "The carrier is too wide for the counter; the small pie remains available.",
+            "one": "The porter and the pie get stopped at a parade barricade. They are waved through as a float.",
+            "twenty": "The bakery adds a two-person pie on top, “to scale.”"
+          }
+        }
+      ]
+    },
+    {
+      "id": "split-premiere-access",
+      "rank": 2,
+      "park": "backlot",
+      "land": "Premiere Boulevard",
+      "subject": "We bought one premiere and got two addresses",
+      "sender": "Avery Reed",
+      "body": "My family’s four tickets show a rooftop premiere. Two QR codes open the rooftop gate; two show a basement soundstage. Can you put us in the same place without voiding the two tickets that work?",
+      "records": [
+        {
+          "id": "manifest",
+          "label": "Ticketing manifest",
+          "text": "All four tickets were sold as rooftop. The rescheduler split a family order across venues; Ticketing can lock the two valid scans."
+        },
+        {
+          "id": "holds",
+          "label": "Venue hold ledger",
+          "text": "The rooftop house manager can release two standby seats before doors. If that fails, Soundstage B can sit four together and refund the rooftop upgrade."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Get two rooftop seats released",
+          "detail": "Keep the working scans; confirm standby before replacing anything.",
+          "draft": "Two of your rooftop tickets are valid. I’ll keep those intact and ask the house manager to confirm two adjoining standby seats before changing the others.",
+          "requires": [
+            "holds"
+          ],
+          "target": 13,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "House releases the adjacent seats and Ticketing protects the original scans.",
+            "partial": "Two seats open in another row; the client decides whether to split temporarily.",
+            "setback": "Standby stays closed; the four-seat soundstage plan and upgrade refund are still available.",
+            "one": "The standby seat numbers appear on a popcorn carton. The scanner declines the carton.",
+            "twenty": "The manager gets the whole family together in the same row just before doors."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Move the family together and undo the upgrade",
+          "detail": "Use the guaranteed four-seat block and correct the charge.",
+          "draft": "You bought four rooftop tickets. We can move all four together to Soundstage B and return the rooftop upgrade instead of splitting your family.",
+          "requires": [
+            "manifest"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "Ticketing seats all four together and confirms the upgrade refund."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lantern-double-charge",
+      "rank": 2,
+      "park": "everafter",
+      "land": "Lantern Marsh",
+      "subject": "I sponsored one lantern, not a small navy",
+      "sender": "Taylor Price",
+      "body": "Two charges went through and both receipt emails say my lantern is number 808. The boat host said that’s not possible because they only have 400 lanterns. I want to keep the dedication for my sister, not make it twice.",
+      "records": [
+        {
+          "id": "reconcile",
+          "label": "Payments and float ledger",
+          "text": "808 is the dedication order, not a boat. One nameplate was printed. Both card captures settled and one is a duplicate."
+        },
+        {
+          "id": "print",
+          "label": "Dedication print queue",
+          "text": "One nameplate is queued. The print shop can also redirect a retiring display number to a family viewing slot, contingent on dock availability."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Reverse just the duplicate",
+          "detail": "Leave the nameplate and valid purchase intact.",
+          "draft": "Order 808 is one dedication. We’ll reverse the duplicate capture only; the valid charge and your sister’s nameplate stay in place.",
+          "requires": [
+            "reconcile"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "One charge is reversed and one lantern goes out. No naval expansion this evening."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Keep one dedication and try to find them a view",
+          "detail": "Separate the owed correction from a discretionary viewing slot.",
+          "draft": "We’ll return the duplicate charge without canceling the dedication. I’ll also check for a dock slot where you can see the nameplate launch.",
+          "requires": [
+            "print"
+          ],
+          "target": 14,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The duplicate is reversed and the dock crew finds a close-up viewing spot.",
+            "partial": "The correction is filed; they see it from the opposite dock.",
+            "setback": "The duplicate is reversed. The dock host can’t create room tonight.",
+            "one": "The dock host nearly assigns a viewing spot to the lantern itself. The duplicate is still corrected.",
+            "twenty": "One refund, one nameplate, and the dock crew reads the dedication over the speaker."
+          }
+        }
+      ]
+    },
+    {
+      "id": "shuttle-app-schism",
+      "rank": 2,
+      "park": "resort",
+      "land": "Resort Transportation",
+      "subject": "Three departments gave me three last shuttles",
+      "sender": "Casey Rivera",
+      "body": "The app said 11:20, our hotel note said 11:00, and the driver wrote “probably” on a coaster. We stood at the stop with our kid asleep. Who is actually taking us back tomorrow?",
+      "records": [
+        {
+          "id": "ops",
+          "label": "Dispatch master schedule",
+          "text": "The 11:00 departure is the last public run. The 11:20 on the app is a vehicle return, without passengers."
+        },
+        {
+          "id": "hotel",
+          "label": "Hotel desk incident log",
+          "text": "The desk saved the family’s original complaint. It can open a same-circuit backup pickup if the dispatcher confirms a vehicle and time."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Own the bad advice and send the real time",
+          "detail": "Give one verified timetable and correct the guest-facing listing.",
+          "draft": "The last public departure is 11:00. The app accidentally listed a vehicle return at 11:20. I’ve asked the app team to pull that listing.",
+          "requires": [
+            "ops"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The desk posts one timetable. Somebody retires the coaster."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Arrange a named dispatcher and backup pickup",
+          "detail": "Ask for a confirmed backup, not another unverifiable time.",
+          "draft": "Tomorrow’s public departure is at 11:00. I’ll ask Dispatch to confirm a backup pickup in your hotel thread if that trip falls through.",
+          "requires": [
+            "hotel"
+          ],
+          "target": 13,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "Dispatch assigns a named driver to the fallback and the hotel confirms it.",
+            "partial": "A backup is possible but not guaranteed; the guest gets the regular time and staffed stop.",
+            "setback": "No spare vehicle is available. The hotel can verify the correct stop in person.",
+            "one": "Dispatch faxes the hotel a photocopy of the coaster. The hotel asks you to call.",
+            "twenty": "The app is fixed and tomorrow’s dispatcher personally confirms the fallback."
+          }
+        }
+      ]
+    },
+    {
+      "id": "reverse-heist-caption",
+      "rank": 2,
+      "park": "backlot",
+      "land": "Stunt Harbor",
+      "subject": "The captions accused the mayor of stealing a speedboat",
+      "sender": "Robin Blake",
+      "body": "The live captions and the actors told different stories. We paid for the after-show mystery game and wrote down clues from the captions. Now the prize desk says our clues don’t exist.",
+      "records": [
+        {
+          "id": "cue",
+          "label": "Show Control cue compare",
+          "text": "The captions were the previous ending. The mismatch is logged. Ticketing can reverse the game add-on without questioning anyone’s access needs."
+        },
+        {
+          "id": "parity",
+          "label": "Prize desk alternate clue sheet",
+          "text": "The head judge can accept either production’s clue set if Show Control verifies it in time. The prize cannot be promised until the clue sheet is checked."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Fix the record and offer the owed refund",
+          "detail": "Acknowledge that the show supplied two different clue sets.",
+          "draft": "We ran the wrong caption track. The clues came from us. We can return the game add-on, and Show Control is correcting tonight’s file.",
+          "requires": [
+            "cue"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The add-on is refunded and the bad cue file is pulled before the next show."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Ask the judge to accept both plots",
+          "detail": "Keep the Add-on refund available while you try for a fair judging.",
+          "draft": "The caption track was ours, not your mistake. I’ll ask the judge to score the clues against that version. The add-on refund is still available.",
+          "requires": [
+            "parity"
+          ],
+          "target": 14,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The judge accepts both sheets. The mayor is guilty in only one of them.",
+            "partial": "The judge recognizes their answers; the prize desk has to follow up after closing.",
+            "setback": "The judge is unavailable. The guaranteed refund remains open.",
+            "one": "The handoff names the mayor as the judge. He recuses himself from the boat case.",
+            "twenty": "The judge lets their family announce the two possible culprits from the deck."
+          }
+        }
+      ]
+    },
+    {
+      "id": "board-seat-moon",
+      "rank": 3,
+      "park": "backlot",
+      "land": "Tomorrow on Film",
+      "subject": "Board guest asking for the Moon on a Tuesday",
+      "sender": "Mara Voss · Executive Office",
+      "body": "The foundation chair bought out the old rocket ride. He says the Moon was guaranteed in writing. The booking says “weather permitting,” and right now the Moon is in the warehouse with no wall outlet. Give me a defensible plan before dinner.",
+      "records": [
+        {
+          "id": "contract",
+          "label": "Celebration rider",
+          "text": "The chair bought a private screening, not an outdoor reveal. Dinner must end by 8:15. The rider allows swapping in the original launch footage."
+        },
+        {
+          "id": "warehouse",
+          "label": "Show Control call sheet",
+          "text": "A handheld Moon prop can go to the screening room, with staff approval. The powered warehouse piece cannot be moved on this booking."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Screen the original launch",
+          "detail": "Deliver the contract without making dinner wait for the Moon.",
+          "draft": "The booking includes a private screening. We can show the original launch footage at 8:00 and have everyone back for the dinner toast.",
+          "requires": [
+            "contract"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "They watch the launch footage. The chair buttons his tuxedo for the countdown."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Pitch a handheld Moon cameo",
+          "detail": "Keep the screening locked and try a small approved prop.",
+          "draft": "The 8:00 screening stays on the schedule. I’ll ask Show Control to bring the handheld Moon for a short cameo, subject to their approval.",
+          "requires": [
+            "warehouse"
+          ],
+          "target": 14,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "Show Control sends the handheld Moon; dinner starts on time.",
+            "partial": "They can hold the Moon for a photo, but the cameo is cut to protect dinner.",
+            "setback": "Show Control keeps the prop on set. The screening goes ahead without it.",
+            "one": "The prop crate contains a sign that says “MOON OUT THIS WEEK.” The launch reel still runs.",
+            "twenty": "They get the cameo and the chair asks to credit the warehouse in his toast."
+          }
+        }
+      ]
+    },
+    {
+      "id": "storybook-livestream-overlap",
+      "rank": 3,
+      "park": "everafter",
+      "land": "Crown Square",
+      "subject": "Can we have the castle back for our wedding?",
+      "sender": "Sloane Kim · Private Events",
+      "body": "The wedding contract says the east courtyard is private. Marketing is telling sponsors that the Princess Product Reveal livestream starts in that same courtyard. The bride found out from the countdown on a bottled water label.",
+      "records": [
+        {
+          "id": "site",
+          "label": "Signed event map",
+          "text": "Private Events promised exclusive use of the east courtyard. Marketing’s reserve is the west arcade. No camera or guest crossover is permitted."
+        },
+        {
+          "id": "vendors",
+          "label": "Vendor load-in notes",
+          "text": "The west arcade has separate access. Marketing can run a handheld feed there if its producer confirms the switch before crew call."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Enforce the signed courtyard boundary",
+          "detail": "Move Marketing to its reserve and keep the wedding private.",
+          "draft": "Your east courtyard remains private as booked. We’re moving the sponsor production to its separate reserve and have instructed both crews not to cross over.",
+          "requires": [
+            "site"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "Staff close the crossover and the wedding starts without a sponsor countdown."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Save the stream without sharing the wedding",
+          "detail": "Move the stream to the reserve and try for a producer-approved fallback.",
+          "draft": "We’re keeping your courtyard and guest access private. Marketing can use the west arcade only; I’ll ask its producer to confirm the handheld feed there.",
+          "requires": [
+            "vendors"
+          ],
+          "target": 15,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The producer accepts the arcade feed and confirms separate access.",
+            "partial": "The ceremony stays private; Marketing posts a delayed clip instead.",
+            "setback": "The courtyard stays private. Marketing must cancel the live slot.",
+            "one": "Marketing broadcasts a close-up of an empty velvet rope. The wedding is not shown.",
+            "twenty": "The arcade feed gets a better backdrop, and Marketing changes the future event map."
+          }
+        }
+      ]
+    },
+    {
+      "id": "animal-union-handoff",
+      "rank": 3,
+      "park": "everafter",
+      "land": "The Faraway Isles",
+      "subject": "The mascot resigned on the sponsors’ boat",
+      "sender": "Devon Finch · Resort Partnerships",
+      "body": "Our investor tour was supposed to get ten minutes with Captain Mallard. His substitute read a prepared statement, put the beak in a basket, and left when somebody called him a goose. We need to finish the tour without promising another performer.",
+      "records": [
+        {
+          "id": "rider",
+          "label": "Partnership itinerary",
+          "text": "The sponsor agreement promises a guided boat tour and Q&A, not a named mascot. Captain Mallard is off the schedule."
+        },
+        {
+          "id": "captain",
+          "label": "Boat captain’s notes",
+          "text": "The captain can run a short behind-the-scenes Q&A if Cast Services supplies a cleared host. The backup itinerary ends at the chart room."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Finish in the chart room",
+          "detail": "Keep the contractual tour and stop offering the mascot.",
+          "draft": "Captain Mallard is off the schedule. Your guided tour and Q&A are still on; the captain will meet you in the chart room.",
+          "requires": [
+            "rider"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The captain takes questions. Three sponsors ask how to put “beak in a basket” on next quarter’s agenda."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Ask for a host who can answer real questions",
+          "detail": "Keep the original promise and try to add a cleared cast host.",
+          "draft": "We’ll finish the guided tour as promised. I’ll ask Cast Services if a cleared host can join the captain for the Q&A.",
+          "requires": [
+            "captain"
+          ],
+          "target": 13,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "A host arrives in street clothes. The investors ask better questions than they did with the duck.",
+            "partial": "The host is available by speakerphone only. The captain handles the rest.",
+            "setback": "Nobody is cleared in time. The chart-room tour is still staffed.",
+            "one": "A different entertainment team arrives with a goose puppet. It is politely not introduced.",
+            "twenty": "A retired character lead tells the group why every beak has a serial number."
+          }
+        }
+      ]
+    },
+    {
+      "id": "executive-fog-comp",
+      "rank": 3,
+      "park": "backlot",
+      "land": "Stunt Harbor",
+      "subject": "We sold the sponsor “exclusive fog”",
+      "sender": "Jules Hart · Executive Accounts",
+      "body": "A sponsor paid for ten seconds of branded fog before the stunt show. On the same night we sold a second sponsor the exclusive right to a clearly visible harbor. They have each forwarded me the other’s contract, which is how I found out.",
+      "records": [
+        {
+          "id": "rights",
+          "label": "Signed purchase orders",
+          "text": "The no-fog harbor rights supersede the effect booking for the live show. The fog package can be refunded. The sponsor logo may not appear in public without written approval."
+        },
+        {
+          "id": "edit",
+          "label": "Post-production handoff",
+          "text": "The studio can offer a private edit with fog after the show if the first sponsor agrees in writing. The live show stays clear under either arrangement."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Refund the effect and leave the harbor clear",
+          "detail": "Honor the no-fog commitment and admit the double sale.",
+          "draft": "We sold two incompatible live packages. The harbor will stay clear; we’ll refund the branded effect rather than deliver something you didn’t buy.",
+          "requires": [
+            "rights"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The harbor stays clear. Accounting makes “Fog, Not Delivered” a new line item."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Offer a private fog cut in writing",
+          "detail": "Try to save the concept without changing either live promise.",
+          "draft": "The live harbor will stay clear. If you agree, we can try a private fog edit after the show. Your refund remains available if the edit doesn’t work for you.",
+          "requires": [
+            "edit"
+          ],
+          "target": 15,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "The sponsor accepts the private cut. Post gets written approval.",
+            "partial": "Post gets approval for a short test clip only. The sponsor is still owed a decision.",
+            "setback": "The two approvals don’t arrive in time. The refund stands.",
+            "one": "The only approved fog sample looks exactly like a printer running out of toner. The refund stands.",
+            "twenty": "Both sponsors agree the private edit is funnier, and the live show stays clear."
+          },
+          "follow": {
+            "success": "executive-fog-loop",
+            "twenty": "executive-fog-loop"
+          }
+        }
+      ]
+    },
+    {
+      "id": "executive-fog-loop",
+      "rank": 3,
+      "park": "backlot",
+      "land": "Stunt Harbor",
+      "subject": "The private fog cut is now a meeting backdrop",
+      "sender": "Jules Hart · Executive Accounts",
+      "body": "The sponsor loves their private edit and wants to loop it at a trade show. The contract says private viewing only. I’d like us to stop discovering the meaning of “exclusive” at 4:55.",
+      "records": [
+        {
+          "id": "license",
+          "label": "Written distribution approval",
+          "text": "The existing approval is private playback. Public display requires a separate license and sign-off; neither has been granted."
+        },
+        {
+          "id": "still",
+          "label": "Marketing asset inventory",
+          "text": "A generic unbranded harbor still is cleared for trade-show use. The custom fog clip is not."
+        }
+      ],
+      "choices": [
+        {
+          "id": "first",
+          "label": "Keep the clip private",
+          "detail": "Tell them exactly what their current approval covers.",
+          "draft": "Your approval covers private playback, not trade-show use. Our licensing team can review an expanded use, but the clip isn’t cleared for public display today.",
+          "requires": [
+            "license"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "They use it at a private staff meeting and file a separate license request."
+          }
+        },
+        {
+          "id": "second",
+          "label": "Give them a cleared harbor still instead",
+          "detail": "Offer something they can use without a new license.",
+          "draft": "The fog edit remains private. We can send you a cleared, unbranded harbor still for your trade-show backdrop today.",
+          "requires": [
+            "still"
+          ],
+          "target": null,
+          "status": "Resolved",
+          "judgment": 2,
+          "outcomes": {
+            "success": "They use the still. Two people ask whether the fog has the day off."
+          }
+        }
+      ],
+      "callback": true
+    }
+  ]
+}

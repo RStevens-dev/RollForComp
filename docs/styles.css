@@ -51,3 +51,11 @@ dialog{border:1px solid var(--line);border-radius:9px;width:min(90vw,650px);max-
 @media(max-width:360px){
  .top:has(.top-review:not([hidden])) .brand .mark{display:none}
 }
+
+.brand-name{display:grid;gap:.05rem}
+.support-rank{color:#d9e9fa;font-size:.72rem;font-weight:620;line-height:1.15}
+.support-rank:empty{display:none}
+.case-tags{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap}
+.case-rank{font-size:.72rem;font-weight:700;color:#344065;background:#edf0fa;border-radius:4px;padding:.11rem .34rem;width:max-content}
+.topline>.muted{margin-left:auto}
+.promotion{border-radius:5px;background:#dff2ed;color:#174b40;padding:.58rem .72rem}

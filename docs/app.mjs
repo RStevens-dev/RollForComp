@@ -1,15 +1,21 @@
-import {SAVE_KEY,validateCatalog,newRun,finished,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,decodeSave} from './engine.mjs?v=2';
+import {SAVE_KEY,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,decodeSave} from './engine.mjs?v=4';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
-const currentCatalog='wonderland-v2',packs=new Map();
+const currentCatalog='wonderland-v3',packs=new Map();
+const fetchCatalog=async version=>{
+ const response=await fetch('./catalog/'+version+'.json');
+ if(!response.ok)throw Error('Couldn’t load the case catalog.');
+ const value=await response.json();
+ if(value.version!==version)throw Error('Catalog version mismatch.');
+ return value;
+};
 const loadPack=async version=>{
- if(!['wonderland-v1',currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(!['wonderland-v1','wonderland-v2',currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
-  const response=await fetch('./catalog/'+version+'.json');
-  if(!response.ok)throw Error('Couldn’t load the case catalog.');
-  const value=validateCatalog(await response.json());
-  if(value.version!==version)throw Error('Catalog version mismatch.');
+  const value=version===currentCatalog
+   ?careerCatalog(...await Promise.all([loadPack('wonderland-v2'),fetchCatalog(version)]))
+   :validateCatalog(await fetchCatalog(version));
   packs.set(version,value);
  }
  return packs.get(version);
@@ -67,8 +73,9 @@ function tone(face){
 function focusMessage(){message.querySelector('h1')?.focus({preventScroll:true});if(matchMedia('(max-width:760px)').matches)window.scrollTo(0,0);}
 const tag=c=>'<span class="tag '+esc(c.park)+'">'+esc(pack.parks[c.park])+'</span>';
 const die=(face,moving=false)=>'<svg class="die'+(moving?' flick':'')+'" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 5 13 5 34 24 46 43 34 43 13Z" fill="#18365e" stroke="#8fbaff"/><path d="M24 2 43 13 33 15 24 8 15 15 5 13Z" fill="#679ee1"/><path d="M24 8 38 34 10 34Z" fill="#386da9" stroke="#a9c8f6"/><path d="M5 13 15 15 10 34 5 34M43 13 33 15 38 34 43 34M10 34 24 46 38 34" fill="none" stroke="#8fbaff"/><text x="24" y="29" fill="white" text-anchor="middle" font-size="11" font-weight="800">'+(face??'?')+'</text></svg>';
+const rankTag=c=>caseRank(c)?'<span class="case-rank">'+esc(SUPPORT_RANKS[caseRank(c)])+'</span>':'';
 function row(c,selected,extra=''){
- return '<button type="button" class="mail" data-case="'+esc(c.id)+'" '+(selected===c.id?'aria-current="true"':'')+'><span class="mail-from"><span>'+esc(c.sender)+'</span>'+extra+'</span><strong>'+esc(c.subject)+'</strong>'+tag(c)+'</button>';
+ return '<button type="button" class="mail" data-case="'+esc(c.id)+'" '+(selected===c.id?'aria-current="true"':'')+'><span class="mail-from"><span>'+esc(c.sender)+'</span>'+extra+'</span><strong>'+esc(c.subject)+'</strong><span class="case-tags">'+tag(c)+rankTag(c)+'</span></button>';
 }
 const welcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'Welcome aboard. The shuttle isn’t.'};
 function renderFolders(){
@@ -91,6 +98,7 @@ const back=()=>'<button class="secondary mobile-back" type="button" data-act="ba
 function layout(title,meta,body){return '<article>'+(state.folder==='review'?'':back())+meta+'<h1 tabindex="-1">'+esc(title)+'</h1>'+body+'</article>';}
 function render(){
  if(!pack)return;
+ $('#support-rank').textContent=saveBlocked||foreignSave?'':SUPPORT_RANKS[state.run?.rank??0];
  shell.dataset.pane=state.pane==='list'?'list':'mail';
  $('#search').disabled=!state.run||saveBlocked||foreignSave;
  const complete=!!state.run&&finished(state.run)&&!saveBlocked&&!foreignSave, reviewButton=$('#performance-review');
@@ -151,23 +159,26 @@ function renderCase(c,r,e=null){
   }).join('')+'</div>'+(o?'<div class="reply-preview"><span class="muted">Draft · To '+esc(c.sender)+'</span><p>'+esc(replyFor(c,o,d))+'</p>'+(o.clueDraft&&d.records.includes(o.clueDraft.record)?'<span class="clue-update">Updated after checking resort records</span>':'')+'</div>':'')+'<div class="actions">'+(o&&o.target!==null?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(o?.target!==null?die(null)+'Roll d20 &amp; send':'File reply')+'</button></div></section>';
  }
  const warning=r.mode==='full'&&r.strikes?'<div class="warning" role="status"><span class="strikes" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<r.strikes?'filled':'')+'"></i>').join('')+'</span><strong>Warning '+r.strikes+' of 3.</strong> A natural 20 clears them.</div>':'';
- message.innerHTML=layout(c.subject,warning+'<div class="topline">'+tag(c)+'<span class="muted">'+esc(c.land)+(c.training?' · Training':'')+'</span></div>',content);
+ message.innerHTML=layout(c.subject,warning+'<div class="topline">'+tag(c)+rankTag(c)+'<span class="muted">'+esc(c.land)+(c.training?' · Training':'')+'</span></div>',content);
 }
 function renderReview(r){
  if(r.mode==='training'){
   message.innerHTML=layout('Training complete',tag(welcome),'<div class="mailbody"><p><strong>June:</strong> '+esc(r.entries[0]?.line??'The shuttle reply is filed.')+'</p><p>That was one complaint. Now you’ll have three in front of you at a time. Pick the one you can help, or the one that can’t wait.</p><p>Reading emails and checking records won’t move the clock. Filing replies will.</p></div><div class="actions">'+btn('Clock into a full shift','next','primary')+'</div>');return;
  }
  const v=review(r),won=v.win,miss=v.miss;
- const open=v.unresolved.at(-1);
+ const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank;
+ const rank=SUPPORT_RANKS[v.rank],nextRank=SUPPORT_RANKS[v.nextRank];
+ const rankLine=promoted?'<p class="promotion"><strong>Promoted to '+nextRank+'.</strong> Your next shift adds '+nextRank+' cases alongside the earlier queues.</p>':
+  '<p class="muted">Next shift: '+rank+'.'+(v.rank<SUPPORT_RANKS.length-1?' A strong full shift earns '+SUPPORT_RANKS[v.rank+1]+'.':' You can receive cases from every queue.')+'</p>';
  message.innerHTML=layout(v.grade,tag(welcome),'<section class="review"><h2>June’s handover</h2>'+
-  '<p>'+esc(v.reason)+'</p>'+
+  '<p>'+esc(v.reason)+'</p>'+rankLine+
   (won?'<p><strong>Good call:</strong> '+esc(won.choice)+' · '+esc(won.subject)+'.</p>':'')+
   (miss?'<p><strong>Next time:</strong> '+esc(miss.reason||'Make a smaller promise you can confirm before sending.')+' <span class="muted">From “'+esc(miss.subject)+'”.</span></p>':'')+
   (open?'<p><strong>Still on the desk:</strong> '+esc(open.subject)+'.</p>':'<p>Nothing from this shift is still open.</p>')+
   (v.pending?'<p>A related message is waiting for a later draw.</p>':'')+'</section>'+
   '<p><strong>'+r.entries.filter(e=>e.status==='Resolved').length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
-  '<div class="actions">'+btn('Clock into the next shift','next','primary')+(won?'<button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button>':'')+'</div>');
+  '<div class="actions">'+btn(promoted?'Clock in as '+nextRank:'Clock into the next shift','next','primary')+(won?'<button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button>':'')+'</div>');
 }
 function pick(id){
  if(state.run?.queue.some(q=>q.id===id)&&!finished(state.run)){state.folder='inbox';state.screen='run';}
@@ -193,10 +204,11 @@ function chooseFolder(id){
 async function start(mode){
  if(starting||!canWrite())return;
  const old=state.run;starting=true;
+ const rank=old?.mode==='full'?review(old).nextRank:0;
  const carry=old?.mode==='full'?{clock:old.clock,misses:old.misses,pending:[...old.pending,...old.queue.filter(q=>q.prior).map(q=>({id:q.id,prior:q.prior,after:old.clock}))]}:null;
  try{
   const nextPack=await loadPack(currentCatalog);if(!canWrite())return;
-  usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry),selected:null,folder:'inbox',pane:'mail'};
+  usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
  }catch(err){setNotice(err.message);}finally{starting=false;}
 }

@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#182842">
 <meta name="description" content="Work the Guest Relations inbox at Wonderland World. Check the records, choose your reply, and roll a d20.">
 <title>RollForComp · Wonderland World</title>
-<link rel="stylesheet" href="./styles.css?v=3">
-<script type="module" src="./app.mjs?v=3"></script>
+<link rel="stylesheet" href="./styles.css?v=4">
+<script type="module" src="./app.mjs?v=4"></script>
 </head>
 <body>
 <a class="skip" href="#message">Skip to message</a>
-<header class="top"><span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17 5 6l4 7 3-9 3 9 4-7 2 11ZM5 20h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg></span><strong>Wonderland World</strong><span class="product">Guest Relations</span></span><span class="top-tools"><button id="search" class="search" type="button" aria-label="Search resort records"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><span>Search resort records</span></button><button id="performance-review" class="top-review" type="button" data-act="review" hidden><span id="review-label">Performance review</span><span id="review-badge" hidden>Ready</span></button><button id="help" class="top-help" type="button" aria-label="Help and settings">?</button></span></header>
+<header class="top"><span class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17 5 6l4 7 3-9 3 9 4-7 2 11ZM5 20h14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg></span><span class="brand-name"><strong>Wonderland World</strong><span id="support-rank" class="support-rank"></span></span><span class="product">Guest Relations</span></span><span class="top-tools"><button id="search" class="search" type="button" aria-label="Search resort records"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg><span>Search resort records</span></button><button id="performance-review" class="top-review" type="button" data-act="review" hidden><span id="review-label">Performance review</span><span id="review-badge" hidden>Ready</span></button><button id="help" class="top-help" type="button" aria-label="Help and settings">?</button></span></header>
 <div class="shell">
 <nav id="folders" aria-label="Mail folders"></nav>
 <aside id="inbox" aria-label="Shift inbox"></aside>
@@ -26,7 +26,7 @@
 </dialog>
 <dialog id="preferences" aria-labelledby="preferences-title">
 <div class="dialog-head"><h2 id="preferences-title">Help and settings</h2><button id="close-preferences" type="button">Close</button></div>
-<p class="prefs-copy">Open any available email. Reading and checking records cost no time. Sending a reply advances the shift. The d20 settles uncertain plans, never what the resort owes.</p>
+<p class="prefs-copy">Open any available email. Reading and checking records cost no time. Sending a reply advances the shift. The d20 settles uncertain plans, never what the resort owes. A strong full-shift review unlocks the next support rank. Earlier cases stay in rotation.</p>
 <label class="prefs-control"><input type="checkbox" id="sound"> Play short roll sounds</label>
 <p class="muted">Saves stay on this browser. Importing a save replaces the current one after confirmation.</p>
 <div class="actions"><button class="secondary" type="button" data-act="export">Export saved data</button><button class="secondary" type="button" data-act="import">Import a save</button></div>
