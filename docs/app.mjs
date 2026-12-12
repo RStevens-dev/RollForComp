@@ -73,8 +73,8 @@ function row(c,selected,extra=''){
 const welcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'Welcome aboard. The shuttle isn’t.'};
 function renderFolders(){
  const r=state.run,openItems=r?review(r).unresolved:[],hasBulletins=!!(pack.bulletins?.length&&r?.mode==='full');
- folders.innerHTML=[['inbox','Inbox',r?(finished(r)?0:r.queue.length):1],['sent','Sent',r?.entries.length??0],...(openItems.length?[['waiting','Waiting on',openItems.length]]:[]),...(hasBulletins?[['bulletins','Staff mail',null]]:[]),['review','Shift review',null]].map(([id,label,count])=>'<button type="button" class="folder" data-folder="'+id+'" '+(state.folder===id?'aria-current="page"':'')+' '+(id==='review'&&(!r||!finished(r))?'disabled':'')+'>'+label+(count!==null?' <span>'+count+'</span>':'')+'</button>').join('');
- const group=state.folder==='sent'?'Sent':state.folder==='review'?'Shift review':state.folder==='bulletins'?'Staff mail':state.folder==='waiting'?'Waiting on':'Inbox';
+ folders.innerHTML=[['inbox','Inbox',r?(finished(r)?0:r.queue.length):1],['sent','Sent',r?.entries.length??0],...(openItems.length?[['waiting','Waiting on',openItems.length]]:[]),...(hasBulletins?[['bulletins','Staff mail',null]]:[])].map(([id,label,count])=>'<button type="button" class="folder" data-folder="'+id+'" '+(state.folder===id?'aria-current="page"':'')+'>'+label+(count!==null?' <span>'+count+'</span>':'')+'</button>').join('');
+ const group=state.folder==='sent'?'Sent':state.folder==='review'?'Performance review':state.folder==='bulletins'?'Staff mail':state.folder==='waiting'?'Waiting on':'Inbox';
  let rows='';
  if(!r)rows=row(welcome,state.selected);
  else if(state.folder==='bulletins')rows=(pack.bulletins??[]).map(c=>row(c,state.selected)).join('');
@@ -85,14 +85,23 @@ function renderFolders(){
   const c=byId.get(q.id),left=c.deadline?Math.max(0,q.arrived+c.deadline-r.entries.length):null;
   return row(c,state.selected,q.prior?'<span>Follow-up</span>':left!==null?'<span class="'+(!left?'late':'due')+'">'+(!left?'Window passed':'Due in '+left)+'</span>':'');
  }).join('');
- inbox.innerHTML='<div class="list-head"><h2>'+group+'</h2>'+(r?'<span>'+r.entries.length+' / '+r.limit+' handled</span>':'')+'</div>'+(rows||'<p class="empty">'+(state.folder==='sent'?'No replies filed yet.':'No messages in this folder.')+'</p>');
+ inbox.innerHTML='<div class="list-head"><h2>'+group+'</h2>'+(r?'<span>'+r.entries.length+' / '+r.limit+' handled</span>':'')+'</div>'+(rows||'<p class="empty">'+(state.folder==='sent'?'No replies filed yet.':state.folder==='inbox'&&r&&finished(r)?'You’re caught up. Your '+(r.mode==='training'?'training recap':'performance review')+' is in the top bar.':'No messages in this folder.')+'</p>');
 }
 const back=()=>'<button class="secondary mobile-back" type="button" data-act="back">← Back to list</button>';
-function layout(title,meta,body){return '<article>'+back()+meta+'<h1 tabindex="-1">'+esc(title)+'</h1>'+body+'</article>';}
+function layout(title,meta,body){return '<article>'+(state.folder==='review'?'':back())+meta+'<h1 tabindex="-1">'+esc(title)+'</h1>'+body+'</article>';}
 function render(){
  if(!pack)return;
  shell.dataset.pane=state.pane==='list'?'list':'mail';
  $('#search').disabled=!state.run||saveBlocked||foreignSave;
+ const complete=!!state.run&&finished(state.run)&&!saveBlocked&&!foreignSave, reviewButton=$('#performance-review');
+ const reviewLabel=state.run?.mode==='training'?'Training recap':'Performance review';
+ const newReview=complete&&!state.reviewSeen&&state.folder!=='review';
+ reviewButton.hidden=!complete;
+ $('#review-label').textContent=reviewLabel;
+ $('#review-badge').hidden=!newReview;
+ reviewButton.toggleAttribute('data-ready',newReview);
+ if(complete&&state.folder==='review')reviewButton.setAttribute('aria-current','page');
+ else reviewButton.removeAttribute('aria-current');
  renderFolders();
  if(foreignSave){message.innerHTML=layout('This game is open in another tab','', '<p>Reload to pick up the latest saved progress.</p><div class="actions">'+btn('Reload the game','reload','primary')+'</div>');return;}
  if(saveBlocked){
@@ -111,7 +120,7 @@ function render(){
  if(state.folder==='review'||state.screen==='review'&&state.selected==='review'){renderReview(r);return;}
  if(entry&&c){renderCase(c,r,entry);return;}
  if(c&&r.queue.some(q=>q.id===c.id)&&!finished(r)){renderCase(c,r);return;}
- message.innerHTML=layout(finished(r)?'The shift is filed':'Choose a message','', '<p class="mailbody">'+(finished(r)?'Read June’s handover or revisit a reply in Sent.':'Choose any available email from the inbox.')+'</p>'+(finished(r)?btn('Open shift review','review','primary'):''));
+ message.innerHTML=layout(finished(r)?'The shift is filed':'Choose a message','', '<p class="mailbody">'+(finished(r)?'Open the review from the top bar, or revisit a reply in Sent.':'Choose any available email from the inbox.')+'</p>');
 }
 function renderCase(c,r,e=null){
  const d=draftFor(r,c.id),q=r.queue.find(x=>x.id===c.id),o=choiceFor(c,d.choice),valid=allowed(r,c,o);
@@ -124,7 +133,13 @@ function renderCase(c,r,e=null){
   const roll=e.face===null?(e.status==='Handed off'?'Filed and assigned':'Filed without a roll'):'Rolled '+e.face+(e.assisted?' · June helped':'');
   const guidance=r.mode==='training'&&e.face!==null?(e.face===1?'A natural 1 causes a setback even with help.':e.face===20?'A natural 20 succeeds on its own.':e.assistImpact?'June’s help improved what you were able to deliver.':e.assisted?'June helped, but it didn’t change this outcome.':'The die decided whether the park could deliver your reply.'):'';
   const next=r.queue[0]&&!finished(r)?'<button type="button" class="primary" data-case="'+esc(r.queue[0].id)+'">Open next email</button>':'';
-  content+='<section class="sent-reply" aria-label="Reply sent"><h2>Reply sent</h2><p>'+esc(e.reply??e.choice)+'</p></section>'+evidenceHtml+'<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+'</p><h2 id="filed" tabindex="-1">'+esc(e.status)+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+'</section><div class="actions">'+(finished(r)?btn(r.mode==='training'?'Read June’s reply':'Read performance review','review','primary'):(btn('Back to inbox','queue')+next))+(r.mode==='full'?btn('Share this result','share'):'')+'</div>';
+  const filed='<section class="sent-reply" aria-label="Reply sent"><h2>Reply sent</h2><p>'+esc(e.reply??e.choice)+'</p></section>'+evidenceHtml;
+  const outcome='<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+'</p><h2 id="filed" tabindex="-1">'+esc(e.status)+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+'</section>';
+  const inInbox=state.folder==='inbox';
+  const actions=(inInbox?next:'')+(r.mode==='full'?btn('Share this result','share'):'');
+  content=inInbox
+   ?outcome+(actions?'<div class="actions result-actions">'+actions+'</div>':'')+'<details class="filed-context"><summary>View original email and filed reply</summary>'+content+filed+'</details>'
+   :content+filed+outcome+(actions?'<div class="actions">'+actions+'</div>':'');
   animate=false;
  }else{
   if(deadline!==null)content+='<p class="awaiting">'+(deadline?esc(c.deadlineLabel??'The window closes')+' after '+deadline+(deadline===1?' more reply.':' more replies.'):esc(c.expired??'The time-sensitive options have expired. You can still handle the case.'))+'</p>';
@@ -161,13 +176,19 @@ function pick(id){
 }
 function chooseFolder(id){
  state.folder=id;
- if(id==='review'){state.screen='review';state.selected='review';state.pane='mail';}
+ if(id==='review'){
+  if(!state.run||!finished(state.run))return;
+  state.reviewSeen=true;state.screen='review';state.selected='review';state.pane='mail';
+  $('#review-announcement').textContent='';
+ }
  else{
   state.screen=state.run?'run':'welcome';
   state.selected=id==='bulletins'?pack.bulletins?.[0]?.id:id==='waiting'?review(state.run).unresolved.at(-1)?.id:id==='sent'?state.run?.entries.at(-1)?.id:state.run?.queue[0]?.id??(state.run?null:'welcome');
-  state.pane=id==='inbox'&&state.run?'list':'mail';
+  state.pane=state.run&&(id==='inbox'||id==='sent')?'list':'mail';
  }
- save();render();if(state.pane==='mail')focusMessage();
+ save();render();
+ if(state.pane==='mail')focusMessage();
+ else folders.querySelector('[aria-current]')?.focus();
 }
 async function start(mode){
  if(starting||!canWrite())return;
@@ -235,18 +256,19 @@ document.addEventListener('click',e=>{
   if(entry)import('./share-v2.mjs?v=2').then(m=>m.openShare(entry)).catch(()=>setNotice('Sharing could not open. Try again.'));
   return;
  }
- if((b.dataset.folder||b.dataset.case||['training','next','review','queue','back','file'].includes(act))&&!canWrite())return;
+ if((b.dataset.folder||b.dataset.case||['training','next','review','back','file'].includes(act))&&!canWrite())return;
  if(b.dataset.folder){chooseFolder(b.dataset.folder);return;}
  if(b.dataset.case){pick(b.dataset.case);return;}
  switch(b.dataset.act){
  case 'training':start('training');break;
  case 'next':start('full');break;
  case 'review':chooseFolder('review');break;
- case 'queue':chooseFolder('inbox');break;
  case 'back':state.pane='list';save();render();inbox.querySelector('[aria-current]')?.focus({preventScroll:true});window.scrollTo(0,inboxScroll);break;
  case 'file':{
   try{
-   const id=state.selected;state.run=resolve(pack,state.run,id);tone(state.run.entries.at(-1).face);state.folder='sent';animate=true;save();render();$('#filed')?.focus();
+   const id=state.selected;state.run=resolve(pack,state.run,id);tone(state.run.entries.at(-1).face);
+   animate=true;save();render();$('#filed')?.focus();
+   if(finished(state.run))$('#review-announcement').textContent=$('#review-label').textContent+' ready in the top bar.';
   }catch(err){$('#notice').textContent=err.message;}
   break;
  }
