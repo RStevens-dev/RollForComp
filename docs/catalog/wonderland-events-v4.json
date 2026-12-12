@@ -1,0 +1,33 @@
+[
+  {
+    "id": "early-exit-error",
+    "rank": 0,
+    "park": "resort",
+    "land": "People Operations",
+    "event": "early-exit",
+    "subject": "ERROR 418: Employee clocked out before the plot resolved",
+    "sender": "People Ops Auto-Mailer",
+    "body": "A termination packet for Terry Vale has stalled. The badge clock says Terry left early. Terry says the parking-lot tram was RIGHT THERE. People Ops has already signed the separation; your job is to close out the paperwork, not decide Terry’s fate. The system won’t accept a blank field or 'you had to be there.'",
+    "records": [
+      {"id": "packet", "label": "Signed separation packet", "text": "People Ops approved Terry Vale’s separation. The employee ID matches both records. The official reason code is Schedule departure; the free-text tram note isn’t part of the official record."},
+      {"id": "error", "label": "Time clock error log", "text": "The clock stamped the end of the shift into the notes field and left the required code blank. People Ops owns correction of the time clock and can take the packet back with both records attached."}
+    ],
+    "choices": [
+      {
+        "label": "File the approved code. Leave the tram out of it.",
+        "draft": "I’ve filed Terry’s approved separation using the signed reason code. The tram remains a witness, not a signatory.",
+        "requires": ["packet", "error"],
+        "target": null,
+        "outcomes": {"success": "The packet closes. The tram is not called to testify."}
+      },
+      {
+        "label": "Return the broken form to People Ops",
+        "draft": "Please take ownership of Terry’s approved packet. Both records are attached. The time clock put the shift time in the notes field; the tram has declined to comment.",
+        "requires": ["packet", "error"],
+        "status": "Handed off",
+        "target": null,
+        "outcomes": {"success": "People Ops takes the packet back. The ticket system suggests retraining the clock."}
+      }
+    ]
+  }
+]

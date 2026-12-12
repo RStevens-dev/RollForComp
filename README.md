@@ -18,19 +18,28 @@ For GitHub Pages, choose **Settings → Pages → Deploy from a branch → main 
 
 ## Case catalog
 
-The current `wonderland-v3` catalog combines the frozen v2 cases with the new cases in `docs/catalog/wonderland-v3.json`. Keep IDs stable, verify all required record references, include outcomes for every rollable reply, and point callbacks to authored follow-up cases. The pure engine in `docs/engine.mjs` validates the catalog and controls eligibility, rolls, scores, and queue rules. The interface reads the catalog rather than embedding case content. Player progress lives on this browser and origin. Keep published catalog versions available when introducing a new one; The game refuses to overwrite an unsupported or unreadable save.
+The current catalog is `wonderland-v4`. It combines the earlier cases with the three files in `docs/catalog/bank-v4/`: General, Tier 2, and Executive Support. There are 350 opening tickets: 150 General (Probation and Tier 1), 100 Tier 2, and 100 Executive Support. Training, Staff Mail, follow-ups, and the special early-exit email do not count toward 350.
+
+Use a stable ID for each email. Give each reply its own draft, tie any evidence gate to an actual record ID, and write success, partial, and setback outcomes for rollable replies. Mark genuinely absurd openers with `wild: true`. A follow-up is a playable email marked `callback: true`; the specific reply and outcome that schedules it lists its ID under `follow`. Follow-ups cannot jump to a higher rank.
+
+Run `npm test` after a content edit or `npm run catalog:stats` for a count by queue. Tests check all three bank counts, the 10% wild and 25% linked minimums, reachability of follow-ups, and each reply path. The game prefers new opening tickets over ones already filed in a prior shift, while still serving eligible callbacks. Saves stay in the browser. Keep previously published catalogs available so an old shift can finish without resetting.
 
 Future case editing can use the same schema to create and validate an export. The public game only needs approved catalog files.
 
 ## Playtest update
 
-Probation uses the original 22 opening cases, five follow-ups, and three optional staff emails that never spend a turn. The shuttle, Duke, and animatronic cases use written drafts and alternate wording unlocked by specific evidence. The animatronic callbacks retain the exact prior reply. Guest email remains text-only.
+The original 22 Probation cases and optional staff emails remain in the game. Staff mail never spends a turn. The shuttle, Duke, and animatronic cases use written drafts and alternate wording unlocked by specific evidence. The animatronic callbacks retain the exact prior reply. Guest email remains text-only.
 
-Existing v1 and v2 shifts still load their original catalogs and use their original rules. When those shifts finish, the next shift starts with the v3 catalog. Help includes save export/import and optional sound. Sent moments can be copied or saved as an image without sharing player progress or identity. The game still uses no editor or server.
+Existing v1, v2, and v3 shifts still load their original catalogs and use their original rules. When those shifts finish, the next shift starts with the v4 catalog. Help includes save export/import and optional sound. Sent moments can be copied or saved as an image without sharing player progress or identity. The game still uses no editor or server.
 
 
 ## Support ranks
 
 Start on **Probation** and earn **Tier 1**, **Tier 2**, then **Executive Support**. A full shift with at least 75% overall and 75% for judgment earns one promotion. A shift that ends early does not promote or demote you. Your Performance review tells you what rank your next shift will use.
 
-Higher ranks add their own cases without dropping the earlier queues. Each promoted shift opens with two emails from its own rank and one from a lower rank. The rest can mix eligible cases and delayed callbacks. Each higher rank adds four opening emails; Executive Support also adds a follow-up. Rank requirements are gameplay rules, not access controls: all fictional cases are public static assets.
+Higher ranks add their own cases without dropping the earlier queues. Each promoted shift opens with two emails from its own rank and one from a lower rank. The rest can mix eligible cases and delayed callbacks. Rank requirements are gameplay rules, not access controls: all fictional cases are public static assets.
+
+
+## Starting and ending a shift
+
+Use **Start shift** in the top bar. **End shift** asks for confirmation during a full shift. Leaving by choice ends the shift, keeps the partial review, and drops one rank, with Probation as the floor. The next shift opens with a special People Ops error email before normal mail arrives. An automatic stop after three natural 1s is not a voluntary exit and does not demote you.

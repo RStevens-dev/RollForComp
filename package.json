@@ -1,1 +1,1 @@
-{"name":"rollforcomp","private":true,"type":"module","scripts":{"test":"node --test","check":"node --test"}}
+{"name":"rollforcomp","private":true,"type":"module","scripts":{"test":"node --test","check":"node --test","catalog:stats":"node scripts/mail-bank-summary.mjs"}}

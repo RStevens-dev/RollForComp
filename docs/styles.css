@@ -59,3 +59,15 @@ dialog{border:1px solid var(--line);border-radius:9px;width:min(90vw,650px);max-
 .case-rank{font-size:.72rem;font-weight:700;color:#344065;background:#edf0fa;border-radius:4px;padding:.11rem .34rem;width:max-content}
 .topline>.muted{margin-left:auto}
 .promotion{border-radius:5px;background:#dff2ed;color:#174b40;padding:.58rem .72rem}
+
+.top:has(.top-shift:not([hidden])){position:sticky;top:0;z-index:5}
+.top-shift{min-height:44px;padding:.35rem .6rem;border:1px solid #a0b7d4;border-radius:5px;color:white;background:#2a4972;font-size:.82rem;font-weight:700;white-space:nowrap}
+.top-shift[data-end]{background:#253b5a;color:#fbe3c4;border-color:#afa09a}
+.top-shift:hover{background:#355675}
+#filed{scroll-margin-top:8.5rem}
+@media(max-width:760px){
+ .top:has(.top-shift:not([hidden])){flex-wrap:wrap}
+ .top:has(.top-shift:not([hidden])) .top-tools{margin-inline-start:auto}
+ .top:has(.top-shift:not([hidden])) .search{min-width:44px;min-height:44px;justify-content:center}
+ .top:has(.top-shift:not([hidden])) .search span{display:none}
+}

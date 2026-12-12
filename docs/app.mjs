@@ -1,8 +1,9 @@
-import {SAVE_KEY,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,decodeSave} from './engine.mjs?v=4';
+import {SAVE_KEY,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,decodeSave} from './engine.mjs?v=5';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=5';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
-const currentCatalog='wonderland-v3',packs=new Map();
+const currentCatalog=MAIL_BANK_VERSION,careerVersion='wonderland-v3',packs=new Map();
 const fetchCatalog=async version=>{
  const response=await fetch('./catalog/'+version+'.json');
  if(!response.ok)throw Error('Couldn’t load the case catalog.');
@@ -11,12 +12,26 @@ const fetchCatalog=async version=>{
  return value;
 };
 const loadPack=async version=>{
- if(!['wonderland-v1','wonderland-v2',currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(!['wonderland-v1','wonderland-v2',careerVersion,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
-  const value=version===currentCatalog
-   ?careerCatalog(...await Promise.all([loadPack('wonderland-v2'),fetchCatalog(version)]))
-   :validateCatalog(await fetchCatalog(version));
-  packs.set(version,value);
+  const request=(async()=>{
+   if(version===currentCatalog)return mailBankCatalog(...await Promise.all([
+    loadPack(careerVersion),
+    Promise.all(MAIL_BANK_FILES.map(async name=>{
+     const response=await fetch('./catalog/bank-v4/'+name+'.json');
+     if(!response.ok)throw Error('Couldn’t load the '+name+' email bank.');
+     return response.json();
+    })),
+    fetch('./catalog/wonderland-events-v4.json').then(response=>{
+     if(!response.ok)throw Error('Couldn’t load the shift event email.');
+     return response.json();
+    })
+   ]));
+   if(version===careerVersion)return careerCatalog(...await Promise.all([loadPack('wonderland-v2'),fetchCatalog(version)]));
+   return validateCatalog(await fetchCatalog(version));
+  })();
+  packs.set(version,request);
+  request.catch(()=>packs.delete(version));
  }
  return packs.get(version);
 };
@@ -29,18 +44,19 @@ const setNotice=message=>{$('#notice').textContent=message;};
 const restore=async()=>{
  let raw;
  try{raw=localStorage.getItem(SAVE_KEY);lastRaw=raw;}catch{storageUnavailable=true;recoveryMessage='This browser won’t save progress. The game still runs until you close or reload this tab.';}
- let version=currentCatalog;
- if(raw)try{version=JSON.parse(raw)?.run?.catalog??currentCatalog;}catch{}
+ let version=careerVersion;
+ if(raw)try{version=JSON.parse(raw)?.run?.catalog??careerVersion;}catch{}
  try{usePack(await loadPack(version));}
  catch{
   if(!raw||version===currentCatalog){message.innerHTML='<article><h1>Inbox unavailable</h1><p>The case catalog couldn’t load. Reload to try again.</p></article>';return;}
-  try{usePack(await loadPack(currentCatalog));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
+  try{usePack(await loadPack(careerVersion));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
  }
  if(raw){
   try{state=decodeSave(raw,pack);}
   catch{saveBlocked=true;recoveryMessage='This save could not be opened. It hasn’t been overwritten. You can export it, import another saved game, or start over.';}
  }
  render();if(recoveryMessage)setNotice(recoveryMessage);
+ if(state.run?.mode==='training')void loadPack(currentCatalog).catch(()=>{});
 };
 function canWrite(){
  if(foreignSave||saveBlocked)return false;
@@ -92,18 +108,24 @@ function renderFolders(){
   const c=byId.get(q.id),left=c.deadline?Math.max(0,q.arrived+c.deadline-r.entries.length):null;
   return row(c,state.selected,q.prior?'<span>Follow-up</span>':left!==null?'<span class="'+(!left?'late':'due')+'">'+(!left?'Window passed':'Due in '+left)+'</span>':'');
  }).join('');
- inbox.innerHTML='<div class="list-head"><h2>'+group+'</h2>'+(r?'<span>'+r.entries.length+' / '+r.limit+' handled</span>':'')+'</div>'+(rows||'<p class="empty">'+(state.folder==='sent'?'No replies filed yet.':state.folder==='inbox'&&r&&finished(r)?'You’re caught up. Your '+(r.mode==='training'?'training recap':'performance review')+' is in the top bar.':'No messages in this folder.')+'</p>');
+ inbox.innerHTML='<div class="list-head"><h2>'+group+'</h2>'+(r?'<span>'+r.entries.length+' / '+r.limit+' handled</span>':'')+'</div>'+(rows||'<p class="empty">'+(state.folder==='sent'?'No replies filed yet.':state.folder==='inbox'&&r&&finished(r)?r.mode==='training'?'Training complete. Use Start shift in the top bar to clock in.':'Shift complete. Read Performance review or use Start shift in the top bar.':'No messages in this folder.')+'</p>');
 }
 const back=()=>'<button class="secondary mobile-back" type="button" data-act="back">← Back to list</button>';
 function layout(title,meta,body){return '<article>'+(state.folder==='review'?'':back())+meta+'<h1 tabindex="-1">'+esc(title)+'</h1>'+body+'</article>';}
 function render(){
  if(!pack)return;
- $('#support-rank').textContent=saveBlocked||foreignSave?'':SUPPORT_RANKS[state.run?.rank??0];
+ const r=state.run, endedRank=r?.endedEarly?review(r).nextRank:r?.rank??0;
+ $('#support-rank').textContent=saveBlocked||foreignSave?'':SUPPORT_RANKS[endedRank];
  shell.dataset.pane=state.pane==='list'?'list':'mail';
  $('#search').disabled=!state.run||saveBlocked||foreignSave;
  const complete=!!state.run&&finished(state.run)&&!saveBlocked&&!foreignSave, reviewButton=$('#performance-review');
  const reviewLabel=state.run?.mode==='training'?'Training recap':'Performance review';
  const newReview=complete&&!state.reviewSeen&&state.folder!=='review';
+ const shiftButton=$('#shift-control'),activeFull=r?.mode==='full'&&!finished(r);
+ shiftButton.hidden=saveBlocked||foreignSave||(!complete&&r?.mode==='training');
+ shiftButton.disabled=starting;
+ shiftButton.textContent=activeFull?'End shift':'Start shift';
+ shiftButton.toggleAttribute('data-end',activeFull);
  reviewButton.hidden=!complete;
  $('#review-label').textContent=reviewLabel;
  $('#review-badge').hidden=!newReview;
@@ -124,11 +146,14 @@ function render(){
   else message.innerHTML=layout('Staff mail','', '<p class="muted">Notes from around the resort. None are part of your shift queue.</p>');
   return;
  }
- const r=state.run, entry=r.entries.find(e=>e.id===state.selected), c=byId.get(state.selected);
+ const entry=r.entries.find(e=>e.id===state.selected), c=byId.get(state.selected);
  if(state.folder==='review'||state.screen==='review'&&state.selected==='review'){renderReview(r);return;}
  if(entry&&c){renderCase(c,r,entry);return;}
  if(c&&r.queue.some(q=>q.id===c.id)&&!finished(r)){renderCase(c,r);return;}
- message.innerHTML=layout(finished(r)?'The shift is filed':'Choose a message','', '<p class="mailbody">'+(finished(r)?'Open the review from the top bar, or revisit a reply in Sent.':'Choose any available email from the inbox.')+'</p>');
+ const completeCopy=r.mode==='training'?'Use Start shift in the top bar to clock into your first full shift.':
+  'Read June’s handover in Performance review, or use Start shift to clock in again.';
+ message.innerHTML=layout(complete?(r.mode==='training'?'Training complete':'Shift complete'):'Choose a message','',
+  '<p class="mailbody">'+(complete?completeCopy:'Choose any available email from the inbox.')+'</p>');
 }
 function renderCase(c,r,e=null){
  const d=draftFor(r,c.id),q=r.queue.find(x=>x.id===c.id),o=choiceFor(c,d.choice),valid=allowed(r,c,o);
@@ -155,7 +180,7 @@ function renderCase(c,r,e=null){
   if(c.training&&c.blocked)content+='<p class="muted image-help">The resort blocks image previews. This notice doesn’t tell you whether the claim is true.</p>';
   content+=evidenceHtml+'<section class="composer" aria-labelledby="reply-title"><h2 id="reply-title">Choose your reply</h2><div role="group" aria-labelledby="reply-title">'+c.choices.map(choice=>{
    const a=allowed(r,c,choice),expired=!!a.expired;
-   return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong><small>'+esc(choice.detail)+'</small>'+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
+   return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong>'+(choice.detail?'<small>'+esc(choice.detail)+'</small>':'')+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
   }).join('')+'</div>'+(o?'<div class="reply-preview"><span class="muted">Draft · To '+esc(c.sender)+'</span><p>'+esc(replyFor(c,o,d))+'</p>'+(o.clueDraft&&d.records.includes(o.clueDraft.record)?'<span class="clue-update">Updated after checking resort records</span>':'')+'</div>':'')+'<div class="actions">'+(o&&o.target!==null?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(o?.target!==null?die(null)+'Roll d20 &amp; send':'File reply')+'</button></div></section>';
  }
  const warning=r.mode==='full'&&r.strikes?'<div class="warning" role="status"><span class="strikes" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<r.strikes?'filled':'')+'"></i>').join('')+'</span><strong>Warning '+r.strikes+' of 3.</strong> A natural 20 clears them.</div>':'';
@@ -163,12 +188,13 @@ function renderCase(c,r,e=null){
 }
 function renderReview(r){
  if(r.mode==='training'){
-  message.innerHTML=layout('Training complete',tag(welcome),'<div class="mailbody"><p><strong>June:</strong> '+esc(r.entries[0]?.line??'The shuttle reply is filed.')+'</p><p>That was one complaint. Now you’ll have three in front of you at a time. Pick the one you can help, or the one that can’t wait.</p><p>Reading emails and checking records won’t move the clock. Filing replies will.</p></div><div class="actions">'+btn('Clock into a full shift','next','primary')+'</div>');return;
+  message.innerHTML=layout('Training complete',tag(welcome),'<div class="mailbody"><p><strong>June:</strong> '+esc(r.entries[0]?.line??'The shuttle reply is filed.')+'</p><p>That was one complaint. Now you’ll have three in front of you at a time. Pick the one you can help, or the one that can’t wait.</p><p>Reading emails and checking records won’t move the clock. Filing replies will.</p><p>Use <strong>Start shift</strong> in the top bar when you’re ready.</p></div>');return;
  }
  const v=review(r),won=v.win,miss=v.miss;
- const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank;
+ const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank,demoted=v.nextRank<v.rank;
  const rank=SUPPORT_RANKS[v.rank],nextRank=SUPPORT_RANKS[v.nextRank];
  const rankLine=promoted?'<p class="promotion"><strong>Promoted to '+nextRank+'.</strong> Your next shift adds '+nextRank+' cases alongside the earlier queues.</p>':
+  demoted?'<p class="promotion"><strong>Moved to '+nextRank+'.</strong> You can earn your former rank back on a strong shift.</p>':
   '<p class="muted">Next shift: '+rank+'.'+(v.rank<SUPPORT_RANKS.length-1?' A strong full shift earns '+SUPPORT_RANKS[v.rank+1]+'.':' You can receive cases from every queue.')+'</p>';
  message.innerHTML=layout(v.grade,tag(welcome),'<section class="review"><h2>June’s handover</h2>'+
   '<p>'+esc(v.reason)+'</p>'+rankLine+
@@ -178,7 +204,8 @@ function renderReview(r){
   (v.pending?'<p>A related message is waiting for a later draw.</p>':'')+'</section>'+
   '<p><strong>'+r.entries.filter(e=>e.status==='Resolved').length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
-  '<div class="actions">'+btn(promoted?'Clock in as '+nextRank:'Clock into the next shift','next','primary')+(won?'<button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button>':'')+'</div>');
+  '<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>'+
+  (won?'<div class="actions"><button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button></div>':''));
 }
 function pick(id){
  if(state.run?.queue.some(q=>q.id===id)&&!finished(state.run)){state.folder='inbox';state.screen='run';}
@@ -203,14 +230,15 @@ function chooseFolder(id){
 }
 async function start(mode){
  if(starting||!canWrite())return;
- const old=state.run;starting=true;
+ const old=state.run;starting=true;$('#shift-control').disabled=true;
  const rank=old?.mode==='full'?review(old).nextRank:0;
- const carry=old?.mode==='full'?{clock:old.clock,misses:old.misses,pending:[...old.pending,...old.queue.filter(q=>q.prior).map(q=>({id:q.id,prior:q.prior,after:old.clock}))]}:null;
+ const carry=carryFrom(old);
  try{
-  const nextPack=await loadPack(currentCatalog);if(!canWrite())return;
+  const nextPack=await loadPack(mode==='training'?careerVersion:currentCatalog);if(!canWrite())return;
   usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
- }catch(err){setNotice(err.message);}finally{starting=false;}
+  if(mode==='training')void loadPack(currentCatalog).catch(()=>{});
+ }catch(err){setNotice(err.message);}finally{starting=false;$('#shift-control').disabled=false;}
 }
 function showSearch(){
  if($('#search').disabled)return;
@@ -236,7 +264,7 @@ $('#import-file').addEventListener('change',async e=>{
  try{
   if(file.size>1_000_000)throw Error('This file is too large to be a saved shift.');
   const raw=await file.text(),candidate=JSON.parse(raw);
-  const nextPack=await loadPack(candidate.run?.catalog??currentCatalog);
+  const nextPack=await loadPack(candidate.run?.catalog??careerVersion);
   const restored=decodeSave(raw,nextPack);
   if(!confirm('Replace the saved career in this browser with the imported file?'))return;
   if(localStorage.getItem(SAVE_KEY)!==lastRaw)throw Error('Another tab saved progress. Reload before importing.');
@@ -268,12 +296,24 @@ document.addEventListener('click',e=>{
   if(entry)import('./share-v2.mjs?v=2').then(m=>m.openShare(entry)).catch(()=>setNotice('Sharing could not open. Try again.'));
   return;
  }
- if((b.dataset.folder||b.dataset.case||['training','next','review','back','file'].includes(act))&&!canWrite())return;
+ if((b.dataset.folder||b.dataset.case||['training','shift','review','back','file'].includes(act))&&!canWrite())return;
  if(b.dataset.folder){chooseFolder(b.dataset.folder);return;}
  if(b.dataset.case){pick(b.dataset.case);return;}
  switch(b.dataset.act){
  case 'training':start('training');break;
- case 'next':start('full');break;
+ case 'shift':{
+  const r=state.run;
+  if(!r){start('training');break;}
+  if(finished(r)){start('full');break;}
+  if(r.mode!=='full')break;
+  const preview=endShift(r),v=review(preview),rank=SUPPORT_RANKS[v.rank];
+  const consequence=v.nextRank<v.rank?'You’ll move from '+rank+' to '+SUPPORT_RANKS[v.nextRank]+'.':'You’ll stay on Probation.';
+  if(!confirm('End this shift early? '+consequence+' Your filed replies will be kept for this review.'))break;
+  state.run=preview;state.screen='run';state.folder='inbox';state.selected=null;state.pane='mail';
+  save();render();focusMessage();
+  $('#review-announcement').textContent=consequence+' Performance review ready in the top bar.';
+  break;
+ }
  case 'review':chooseFolder('review');break;
  case 'back':state.pane='list';save();render();inbox.querySelector('[aria-current]')?.focus({preventScroll:true});window.scrollTo(0,inboxScroll);break;
  case 'file':{
