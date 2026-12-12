@@ -5,6 +5,11 @@ const validRank=rank=>Number.isInteger(rank)&&rank>=0&&rank<SUPPORT_RANKS.length
 const rulesFor=version=>version==='wonderland-v1'?1:version==='wonderland-v2'?2:RULES;
 export const caseRank=c=>c.rank??0;
 export const EARLY_EXIT_EMAIL='early-exit-error';
+const RISK_CATALOG='wonderland-v5';
+const rotatesOpeners=version=>version==='wonderland-v4'||version===RISK_CATALOG;
+const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
+ Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
+export const cursedUnlocked=run=>run?.catalog===RISK_CATALOG&&(run.integrity?.soul??0)>=6;
 export function careerCatalog(base,extension){
  if(base.version!=='wonderland-v2'||extension?.version!=='wonderland-v3'||!Array.isArray(extension.cases)||
     !extension.cases.every(c=>validRank(c.rank)&&c.rank>0&&!c.training))throw Error('Career catalog mismatch');
@@ -24,8 +29,9 @@ export function validateCatalog(pack){
   const opts=new Set();
   if(!c.choices.length||c.choices.length>4)fail('Invalid reply count');
   for(const o of c.choices){
-   if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(pack.version==='wonderland-v4'&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
+   if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(rotatesOpeners(pack.version)&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
+   if(o.filedFollow&&o.filedFollow!==o.follow?.success)fail('Invalid filed follow-up: '+c.id);
    if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
    if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
    if(o.target!==null&&(!Number.isInteger(o.target)||o.target<2||o.target>20||!o.outcomes.partial||!o.outcomes.setback))fail('Invalid check: '+c.id);
@@ -101,7 +107,7 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
  const cases=accessible.filter(c=>!c.training&&!c.callback&&!c.event);
  const openers=new Set(cases.map(c=>c.id));
- const seen=pack.version==='wonderland-v4'?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
+ const seen=rotatesOpeners(pack.version)?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
  const recency=new Map(seen.map((id,i)=>[id,i]));
  let pool=mode==='training'?[accessible.find(c=>c.training).id]:cases.map(c=>c.id).sort((a,b)=>(recency.get(a)??-1)-(recency.get(b)??-1)||hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
  if(mode==='full'&&rules>=2&&!carry&&rank===0){
@@ -116,13 +122,13 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  }
  if(mode==='full'&&carry?.exitNotice&&accessible.some(c=>c.id===EARLY_EXIT_EMAIL))pool.unshift(EARLY_EXIT_EMAIL);
  const known=new Set(accessible.filter(c=>c.callback).map(c=>c.id));
- return deal({rules,catalog:pack.version,...(rules>=3?{rank}:{}),...(pack.version==='wonderland-v4'?{seen}:{}),seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
+ return deal({rules,catalog:pack.version,...(rules>=3?{rank}:{}),...(rotatesOpeners(pack.version)?{seen}:{}),...(pack.version===RISK_CATALOG?{integrity:validIntegrity(carry?.integrity)?{...carry.integrity}:{soul:0,retained:0}}:{}),seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
 }
 export function carryFrom(run){
  if(run?.mode!=='full')return null;
  const filed=new Set(run.entries.filter(e=>!e.prior).map(e=>e.id));
  return {
-  clock:run.clock,misses:run.misses,exitNotice:run.endedEarly===true,
+  clock:run.clock,misses:run.misses,exitNotice:run.endedEarly===true,integrity:run.integrity,
   pending:[...run.pending,...run.queue.filter(q=>q.prior).map(q=>({id:q.id,prior:q.prior,after:run.clock}))],
   seen:[...(run.seen??[]).filter(id=>!filed.has(id)),...filed]
  };
@@ -147,19 +153,26 @@ export function resolve(pack,run,id,{testFace}={}){
  const tier=!rolled?'success':face===1?'one':face===20?'twenty':total>=o.target?'success':total>=o.target-2?'partial':'setback';
  const normalized=tier==='one'?'setback':tier==='twenty'?'success':tier;
  const line=o.outcomes[tier]??o.outcomes[normalized];
- const status=normalized==='success'?o.status:normalized==='partial'?'Partial':'Still open';
+ const refund=run.catalog===RISK_CATALOG?o.refundAction:null;
+ const status=refund==='full'?'Resolved':refund==='deny'?'Still open':normalized==='success'?o.status:normalized==='partial'?'Partial':'Still open';
  const remedy=o.includesRemedy?'':c.remedy?.text??'';
  const reply=replyFor(c,o,d);
  const solo=face>=o.target?'success':face>=o.target-2?'partial':'setback';
  const assistImpact=assisted&&face!==1&&face!==20&&solo!==tier;
  const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,reason:o.reason??'',prior:run.queue.find(q=>q.id===id)?.prior??null,
   score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2)}};
- const pending=run.pending.slice(), follow=o.follow?.[tier]??o.follow?.[normalized];
+ const pending=run.pending.slice(), follow=o.filedFollow??o.follow?.[tier]??o.follow?.[normalized];
+ const integrity=run.integrity&&refund&&refund!=='full'?{
+  soul:Math.min(1000000000,run.integrity.soul+(refund==='deny'?2:1)),
+  retained:Math.min(2000000000,run.integrity.retained+(normalized==='success'?(refund==='deny'?4:1):0))
+ }:run.integrity;
+ if(integrity&&!cursedUnlocked(run)&&cursedUnlocked({...run,integrity}))e.unlockFinish=true;
+ if(integrity&&(run.integrity?.retained??0)<8&&integrity.retained>=8)e.bonusAwarded=true;
  if(follow&&!pending.some(x=>x.id===follow)&&!run.queue.some(x=>x.id===follow)&&!run.entries.some(x=>x.id===follow)){
   pending.push({id:follow,after:run.clock+3,prior:{id,root:run.queue.find(q=>q.id===id)?.prior?.root??id,subject:c.subject,choice:o.label,reply,status}});
  }
  const drafts={...run.drafts};delete drafts[id];
- const next={...run,entries:[...run.entries,e],drafts,queue:run.queue.filter(q=>q.id!==id),clock:run.clock+1,pending,calls:run.calls-Number(assisted)+Number(face===20),strikes:face===1?run.strikes+1:face===20?0:run.strikes};
+ const next={...run,...(integrity?{integrity}:{}),entries:[...run.entries,e],drafts,queue:run.queue.filter(q=>q.id!==id),clock:run.clock+1,pending,calls:run.calls-Number(assisted)+Number(face===20),strikes:face===1?run.strikes+1:face===20?0:run.strikes};
  return finished(next)?next:deal(next);
 }
 export function review(run){
@@ -194,7 +207,8 @@ export function decodeSave(raw,pack){
   !r.queue.every(q=>ids.has(q.id))||!Array.isArray(r.pool)||!r.pool.every(id=>ids.has(id))||
   !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id)&&Number.isInteger(q.after))||!r.drafts||typeof r.drafts!=='object'||Array.isArray(r.drafts)||!Object.entries(r.drafts).every(([id,d])=>ids.has(id)&&d&&Array.isArray(d.records)&&d.records.every(x=>typeof x==='string'))||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
   (r.endedEarly!==undefined&&(typeof r.endedEarly!=='boolean'||(r.endedEarly&&(r.mode!=='full'||r.entries.length>=r.limit||r.strikes>=3))))||
-  (r.catalog==='wonderland-v4'&&(!Array.isArray(r.seen)||new Set(r.seen).size!==r.seen.length||!r.seen.every(id=>ids.has(id))))||
+  (r.catalog===RISK_CATALOG&&!validIntegrity(r.integrity))||
+  (rotatesOpeners(r.catalog)&&(!Array.isArray(r.seen)||new Set(r.seen).size!==r.seen.length||!r.seen.every(id=>ids.has(id))))||
   (s.screen==='review'&&!finished(r))||r.entries.length+r.queue.length>r.limit||new Set([...r.entries,...r.queue].map(x=>x.id)).size!==r.entries.length+r.queue.length)throw Error('Save needs its original game or catalog version');
  return s;
 }
