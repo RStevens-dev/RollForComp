@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#182842">
+<meta name="description" content="Work the Guest Relations inbox at Wonderland World. Check the records, choose your reply, and roll a d20.">
+<title>RollForComp · Wonderland World</title>
+<link rel="stylesheet" href="./styles.css?v=1">
+<script type="module" src="./app.mjs?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#message">Skip to message</a>
+<header class="top"><span class="brand"><span class="mark" aria-hidden="true">W</span><strong>Wonderland World</strong><span class="product">Guest Relations</span></span><button id="search" class="search" type="button">⌕ <span>Search resort records</span></button></header>
+<div class="shell">
+<nav id="folders" aria-label="Mail folders"></nav>
+<aside id="inbox" aria-label="Shift inbox"></aside>
+<main id="message" tabindex="-1" aria-label="Reading pane"><p class="empty">Opening the inbox…</p></main>
+</div>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="lookup" aria-labelledby="lookup-title">
+<div class="dialog-head"><h2 id="lookup-title">Search resort records</h2><button id="close" type="button">Close</button></div>
+<label class="sr-only" for="query">Search resort records</label><input id="query" type="search" autocomplete="off" placeholder="Search by guest, case, or department">
+<div id="records"></div>
+</dialog>
+</body></html>

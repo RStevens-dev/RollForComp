@@ -1,0 +1,120 @@
+export const SAVE_KEY='rollforcomp.save.v1';
+export const RULES=1, SHIFT_LENGTH=10, WINDOW=3;
+export const statuses=['Resolved','Handed off','Pending verification','Partial','Still open'];
+export function validateCatalog(pack){
+ const fail=msg=>{throw Error(msg)};
+ if(pack.schemaVersion!==1||!/^[a-z0-9-]+$/.test(pack.version)||!Array.isArray(pack.cases))fail('Unsupported case catalog');
+ const ids=new Map();
+ for(const c of pack.cases){
+  if(!/^[a-z0-9-]+$/.test(c.id)||ids.has(c.id)||!Object.hasOwn(pack.parks,c.park)||![c.land,c.subject,c.sender,c.body].every(s=>typeof s==='string'&&s.trim()))fail('Invalid case: '+c.id);
+  ids.set(c.id,c);
+  const rs=new Set(c.records.map(r=>r.id));
+  if(rs.size!==c.records.length||!c.records.every(r=>r.id&&r.label&&r.text))fail('Invalid records: '+c.id);
+  const opts=new Set();
+  if(!c.choices.length||c.choices.length>4)fail('Invalid reply count');
+  for(const o of c.choices){
+   if(!o.id||opts.has(o.id)||!o.label||!o.detail||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
+   opts.add(o.id);
+   if(o.target!==null&&(!Number.isInteger(o.target)||o.target<2||o.target>20||!o.outcomes.partial||!o.outcomes.setback))fail('Invalid check: '+c.id);
+   if((c.kind==='verification'||c.kind==='escalation')&&(o.target!==null||o.status==='Resolved'))fail('Policy case cannot be closed by a roll');
+   if(c.remedy&&!(o.requires??[]).includes(c.remedy.record))fail('Entitlement missing evidence gate: '+c.id);
+  }
+  if(c.deadline&&(!Number.isInteger(c.deadline)||c.deadline<1||c.choices.every(o=>o.expires)))fail('Invalid deadline');
+ }
+ for(const c of pack.cases)for(const o of c.choices)for(const [tier,id] of Object.entries(o.follow??{})){
+  if(!ids.get(id)?.callback||c.callback||!['success','partial','setback','one','twenty'].includes(tier))fail('Invalid follow-up: '+id);
+ }
+ if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
+ return pack;
+}
+export function hash(text){
+ let h=2166136261;
+ for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);
+ h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);return (h^(h>>>16))>>>0;
+}
+export const dieFace=(seed,id)=>1+(hash(seed+'|roll|'+id)%20);
+const unit=s=>hash(s)/4294967296;
+export const choiceFor=(c,id)=>c.choices.find(o=>o.id===id);
+export const draftFor=(run,id)=>run.drafts[id]??{choice:null,records:[],assist:false};
+export function allowed(run,c,o){
+ const item=run.queue.find(q=>q.id===c.id);
+ if(!item||!o)return {ok:false,reason:'This case is not available.'};
+ if(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline)return {ok:false,reason:'The window for this reply has passed.'};
+ const missing=(o.requires??[]).find(id=>!draftFor(run,c.id).records.includes(id));
+ if(missing)return {ok:false,reason:'Check '+c.records.find(r=>r.id===missing).label+' first.'};
+ return {ok:true};
+}
+export function deal(run){
+ const next={...run,pending:run.pending.slice(),pool:run.pool.slice(),queue:run.queue.slice()};
+ while(next.queue.length<(run.mode==='training'?1:WINDOW)&&next.entries.length+next.queue.length<next.limit){
+  const eligible=next.pending.filter(p=>p.after<=next.clock);
+  const slot=next.entries.length+next.queue.length;
+  const chance=Math.min(.68,.08+.10*next.misses);
+  if(eligible.length&&next.callbacks<3&&unit(next.seed+'|draw|'+slot)<chance){
+   const pick=eligible[Math.floor(unit(next.seed+'|pick|'+slot)*eligible.length)];
+   next.pending=next.pending.filter(p=>p!==pick);
+   next.misses=0;next.callbacks++;
+   next.queue.push({id:pick.id,arrived:next.entries.length,prior:pick.prior});
+  }else{
+   if(eligible.length&&next.callbacks<3)next.misses=Math.min(6,next.misses+1);
+   const id=next.pool.shift();if(!id)break;
+   next.queue.push({id,arrived:next.entries.length});
+  }
+ }
+ return next;
+}
+export function newRun(pack,seed,mode='full',carry=null){
+ const cases=pack.cases.filter(c=>!c.training&&!c.callback).map(c=>c.id);
+ const pool=mode==='training'?[pack.cases.find(c=>c.training).id]:cases.sort((a,b)=>hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
+ return deal({rules:RULES,catalog:pack.version,seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2,strikes:0,clock:carry?.clock??0,pending:carry?.pending??[],misses:carry?.misses??0,callbacks:0});
+}
+export const finished=r=>r.entries.length===r.limit||r.strikes>=3;
+export function updateDraft(run,id,patch){
+ if(!run.queue.some(q=>q.id===id)||finished(run))return run;
+ return {...run,drafts:{...run.drafts,[id]:{...draftFor(run,id),...patch}}};
+}
+export function resolve(pack,run,id,{testFace}={}){
+ if(finished(run))throw Error('This shift is already filed.');
+ const c=pack.cases.find(x=>x.id===id),d=draftFor(run,id),o=c&&choiceFor(c,d.choice);
+ if(!o||!allowed(run,c,o).ok)throw Error('Verify the required record or choose another reply.');
+ const rolled=o.target!==null;
+ if(testFace!==undefined&&(!Number.isInteger(testFace)||testFace<1||testFace>20))throw Error('Invalid test roll');
+ const face=rolled?(testFace??dieFace(run.seed,id)):null, assisted=rolled&&d.assist&&run.calls>0;
+ const total=face+(assisted?3:0);
+ const tier=!rolled?'success':face===1?'one':face===20?'twenty':total>=o.target?'success':total>=o.target-2?'partial':'setback';
+ const normalized=tier==='one'?'setback':tier==='twenty'?'success':tier;
+ const line=o.outcomes[tier]??o.outcomes[normalized];
+ const status=normalized==='success'?o.status:normalized==='partial'?'Partial':'Still open';
+ const remedy=c.remedy?.text??'';
+ const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,prior:run.queue.find(q=>q.id===id)?.prior??null,
+  score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:o.id==='verify'?1:2}};
+ const pending=run.pending.slice(), follow=o.follow?.[tier]??o.follow?.[normalized];
+ if(follow&&!pending.some(x=>x.id===follow)&&!run.queue.some(x=>x.id===follow)&&!run.entries.some(x=>x.id===follow)){
+  pending.push({id:follow,after:run.clock+3,prior:{id,subject:c.subject,choice:o.label}});
+ }
+ const drafts={...run.drafts};delete drafts[id];
+ const next={...run,entries:[...run.entries,e],drafts,queue:run.queue.filter(q=>q.id!==id),clock:run.clock+1,pending,calls:run.calls-Number(assisted)+Number(face===20),strikes:face===1?run.strikes+1:face===20?0:run.strikes};
+ return finished(next)?next:deal(next);
+}
+export function review(run){
+ const sums={resolution:[0,0],promises:[0,0],judgment:[0,0]};
+ for(const e of run.entries)for(const k of Object.keys(sums))if(e.score[k]!==null){sums[k][0]+=e.score[k];sums[k][1]+=2;}
+ const [earned,max]=Object.values(sums).reduce(([a,b],[x,y])=>[a+x,b+y],[0,0]),ratio=max?earned/max:0;
+ const grade=run.strikes>=3?'Shift ended early':ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1]?'Probation passed':ratio>=.55?'Probation extended':'More shadowing needed';
+ const latest=new Map();for(const e of run.entries)latest.set(e.prior?.id??e.id,e);
+ const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
+ return {grade,sums,unresolved,win:run.entries.find(e=>e.status==='Resolved')??run.entries.find(e=>e.status==='Handed off'),pending:run.pending.length};
+}
+export function decodeSave(raw,pack){
+ const s=JSON.parse(raw);
+ if(s?.schema!==1||!['welcome','run','review'].includes(s.screen))throw Error('Unrecognized save');
+ if(s.screen==='welcome'&&s.run===null)return s;
+ const r=s.run,ids=new Set(pack.cases.map(c=>c.id));
+ if(!r||r.rules!==RULES||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
+  r.limit!==(r.mode==='training'?1:SHIFT_LENGTH)||!Array.isArray(r.entries)||r.entries.length>r.limit||
+  !r.entries.every(e=>ids.has(e.id)&&e.score&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||
+  !r.queue.every(q=>ids.has(q.id))||!Array.isArray(r.pool)||!r.pool.every(id=>ids.has(id))||
+  !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id))||!r.drafts||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
+  (s.screen==='review'&&!finished(r)))throw Error('Save needs its original game or catalog version');
+ return s;
+}

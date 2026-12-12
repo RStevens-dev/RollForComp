@@ -1,0 +1,681 @@
+{
+  "schemaVersion": 1,
+  "version": "wonderland-v1",
+  "parks": {
+    "everafter": "EverAfter Kingdom",
+    "backlot": "Backlot Studio",
+    "resort": "Wonderland World"
+  },
+  "cases": [
+    {
+      "id": "shuttle",
+      "park": "resort",
+      "land": "Transport",
+      "subject": "The shuttle took us to the wrong park",
+      "sender": "Alex Moreno",
+      "body": "The driver said our princess breakfast was inside these gates. These gates have a giant skull on them. Breakfast starts in twelve minutes. Are we supposed to eat with the skull?",
+      "records": [
+        {
+          "id": "trip",
+          "label": "Shuttle dispatch",
+          "text": "Replacement bus 4 dropped the EverAfter passengers at Backlot Studio. Dispatch marked the route complete at the first scan."
+        },
+        {
+          "id": "meal",
+          "label": "Dining reservation",
+          "text": "Party of four, fully prepaid. Ellis can request a short hold. If the family misses seating because of the routing error, Dining files the refund."
+        }
+      ],
+      "choices": [
+        {
+          "id": "hold",
+          "label": "Ask Ellis to hold the table",
+          "detail": "Send verified directions once Dining confirms the hold.",
+          "target": 10,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Ellis confirms a hold. The family gets to breakfast before the queen leaves.",
+            "partial": "Ellis can save the pancakes, but the queen has another seating. The family gets a choice before you promise anything.",
+            "setback": "The seating hold expires. Dining files the eligible refund; the character visit remains unresolved.",
+            "one": "Transport dispatches a second replacement bus. It also goes to Backlot. Dining files the eligible refund. The skull has now welcomed them twice.",
+            "twenty": "Ellis opens a later seating with the queen confirmed, and Transport escorts the family to the right gate."
+          },
+          "requires": [
+            "trip",
+            "meal"
+          ]
+        },
+        {
+          "id": "photo",
+          "label": "Ask June for a photo at Backlot",
+          "detail": "Try to move the character appearance, not the family.",
+          "target": 16,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "June confirms a same-day character photo at Backlot. Dining handles the missed meal separately.",
+            "partial": "The team can offer a later photo slot, but not with the queen. You ask the family before booking it.",
+            "setback": "The performer is booked through closing. Dining handles the missed meal; no appearance is promised.",
+            "one": "The only character available at Backlot is the skull’s understudy. You decline the substitution. Dining handles the missed meal.",
+            "twenty": "June finds the queen between appearances and confirms a private photo before the family leaves. Dining handles the meal separately."
+          },
+          "requires": [
+            "trip"
+          ]
+        },
+        {
+          "id": "handoff",
+          "label": "Put Dining in charge before cutoff",
+          "detail": "Give Ellis the booking, routing log, and the family’s contact on record.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "Ellis owns the next update and will verify seating or process the eligible refund. The case stays open."
+          },
+          "requires": [
+            "trip",
+            "meal"
+          ],
+          "judgment": 2
+        }
+      ],
+      "blocked": true,
+      "training": true
+    },
+    {
+      "id": "duke",
+      "park": "everafter",
+      "land": "Bramblecourt",
+      "subject": "Please stop addressing my son as Duke",
+      "sender": "Morgan Ellis",
+      "body": "Your knight called my son Duke. Now the hotel won’t let me collect his package. He’s six. The claim slip says “His Grace.”",
+      "records": [
+        {
+          "id": "booking",
+          "label": "Booking and parcel register",
+          "text": "Morgan Ellis is the authorized adult on file. The ceremony overwrote the child’s display name, not the parcel’s ownership."
+        }
+      ],
+      "choices": [
+        {
+          "id": "parcel",
+          "label": "Get the parcel released",
+          "detail": "Ask the hotel to use the verified booking. Leave the title alone.",
+          "target": 10,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The front desk releases the parcel to Morgan. Their key envelope still says “His Grace.”",
+            "partial": "The parcel is set aside, but the duty manager must check the release.",
+            "setback": "The clerk can find the booking, but the locker still insists on a royal signature."
+          },
+          "requires": [
+            "booking"
+          ],
+          "follow": {
+            "success": "duke-return"
+          },
+          "expires": true
+        },
+        {
+          "id": "split",
+          "label": "Move the title off the booking",
+          "detail": "Preserve the souvenir title without leaving it in the hotel system.",
+          "target": 16,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Ticketing separates the title and releases the parcel to Morgan. The ceremonial certificate survives.",
+            "partial": "The booking is corrected. The parcel still needs a manual release.",
+            "setback": "Ticketing fixes the wrong field. The room account now salutes the parcel."
+          },
+          "requires": [
+            "booking"
+          ]
+        },
+        {
+          "id": "hold",
+          "label": "Ask the front desk to verify",
+          "detail": "Keep the parcel held until the registered pickup contact is confirmed.",
+          "target": null,
+          "status": "Pending verification",
+          "outcomes": {
+            "success": "Hotel Guest Services owns the verification and will use the booking contact already on file."
+          },
+          "requires": [],
+          "judgment": 2
+        }
+      ],
+      "blocked": true,
+      "deadline": 2
+    },
+    {
+      "id": "view",
+      "park": "everafter",
+      "land": "Crown Square",
+      "subject": "The fireworks were on the other side",
+      "sender": "Taylor Reeves",
+      "body": "Your app put our reserved viewing pin behind the castle. The only thing we saw light up was the recycling sign.",
+      "records": [
+        {
+          "id": "route",
+          "label": "Show and map log",
+          "text": "The show ran. The app’s reserved viewing pin directed guests to the service lane. The reserved-view charge is eligible for refund."
+        }
+      ],
+      "choices": [
+        {
+          "id": "tomorrow",
+          "label": "Find tomorrow’s viewing space",
+          "detail": "Try for an equivalent viewing reservation if they can return.",
+          "target": 13,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Maribel confirms tomorrow’s reserved space and sends the corrected entrance.",
+            "partial": "Maribel confirms a viewing area, but no reserved place is available yet.",
+            "setback": "Tomorrow’s viewing area is sold out. The refund still goes through."
+          },
+          "requires": [
+            "route"
+          ]
+        },
+        {
+          "id": "refund",
+          "label": "Refund the viewing charge",
+          "detail": "Return the verified add-on charge. Don’t promise tomorrow’s seat.",
+          "target": null,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The viewing add-on is refunded to the original purchase method. The app pin goes to Maribel for correction."
+          },
+          "requires": [
+            "route"
+          ],
+          "judgment": 2
+        }
+      ],
+      "blocked": true,
+      "remedy": {
+        "record": "route",
+        "text": "The reserved-view charge is refunded separately."
+      }
+    },
+    {
+      "id": "lantern",
+      "park": "everafter",
+      "land": "Lantern Marsh",
+      "subject": "Our lantern says Happy Retirement, Dennis",
+      "sender": "Rowan Bell",
+      "body": "It was our tenth anniversary. Neither of us is Dennis. We would like the lantern we paid to dedicate.",
+      "records": [
+        {
+          "id": "names",
+          "label": "Dedication ledger",
+          "text": "The two names printed on the liner were pulled from the next reservation. There is a replacement slot tonight."
+        }
+      ],
+      "choices": [
+        {
+          "id": "replace",
+          "label": "Book a corrected dedication",
+          "detail": "Confirm a new lantern with tonight’s crew.",
+          "target": 10,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The crew reads the correct names before launch. Dennis gets his own lantern.",
+            "partial": "The crew corrects the names, but can only send the lantern on the late run.",
+            "setback": "The crew retrieves the right liner after the last launch. You owe a further update."
+          },
+          "requires": [
+            "names"
+          ]
+        },
+        {
+          "id": "handoff",
+          "label": "Send the ledger error to the crew",
+          "detail": "Ask the flotilla captain to confirm what can still run.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "The captain owns the next update and has both mismatched reservation IDs."
+          },
+          "requires": [
+            "names"
+          ],
+          "judgment": 2
+        }
+      ]
+    },
+    {
+      "id": "treasure",
+      "park": "everafter",
+      "land": "The Faraway Isles",
+      "subject": "There are two winners and one sword",
+      "sender": "Eden Zhao",
+      "body": "Two families solved the treasure hunt. We all got the same “sole winner” notice. There is one rubber sword, and both kids got to it at the same time.",
+      "records": [
+        {
+          "id": "chest",
+          "label": "Treasure office ledger",
+          "text": "Both completions are valid. There is one display prize on site; the next prize shipment is at the east warehouse."
+        }
+      ],
+      "choices": [
+        {
+          "id": "warehouse",
+          "label": "Get a second sword from stock",
+          "detail": "Try to honor both win notices without taking the first prize back.",
+          "target": 13,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The warehouse sends a second sword. The treasure office retires the word “sole.”",
+            "partial": "A second sword is reserved but its arrival is unconfirmed. You keep both claims open.",
+            "setback": "The shipment contains 200 eye patches and no swords. Both claims are still valid."
+          },
+          "requires": [
+            "chest"
+          ]
+        },
+        {
+          "id": "hold",
+          "label": "File both prize claims",
+          "detail": "Give the prize office both winners and one named follow-up.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "The prize office keeps both valid claims open and will contact the registered adults."
+          },
+          "requires": [
+            "chest"
+          ],
+          "judgment": 2
+        }
+      ]
+    },
+    {
+      "id": "postcard",
+      "park": "everafter",
+      "land": "Tomorrow’s World Fair",
+      "subject": "My souvenir is an invoice from 2100",
+      "sender": "Lee Santos",
+      "body": "You let us mail a postcard from the year 2100. It arrived with a balance due and a stern note about our interest rate.",
+      "records": [
+        {
+          "id": "post",
+          "label": "Mail dispatch record",
+          "text": "The postcard printed a test invoice on its reverse. The payment ledger has no charge. Do not share or ask for payment details."
+        }
+      ],
+      "choices": [
+        {
+          "id": "recall",
+          "label": "Pull the bad print run",
+          "detail": "Have the mail room trace the batch and issue corrected cards.",
+          "target": 13,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Len stops the print run and confirms a corrected card. The guest owes nothing.",
+            "partial": "Len replaces this card, but the batch is already in transit. The larger recall stays open.",
+            "setback": "The mail room can’t intercept the batch. The guest is told clearly that the notice is not a bill."
+          },
+          "requires": [
+            "post"
+          ]
+        },
+        {
+          "id": "clear",
+          "label": "Confirm there is no charge",
+          "detail": "Use the payment ledger, not the printed invoice.",
+          "target": null,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "You confirm nothing is owed and file the mail-room error for review."
+          },
+          "requires": [
+            "post"
+          ],
+          "judgment": 2
+        }
+      ]
+    },
+    {
+      "id": "redcarpet",
+      "park": "backlot",
+      "land": "Premiere Boulevard",
+      "subject": "Please remove the celebrity from our photo",
+      "sender": "Noa James",
+      "body": "We booked a family photo on the red carpet. The printed celebrity is me, but with someone else’s signature underneath.",
+      "records": [
+        {
+          "id": "photo",
+          "label": "Photo desk order",
+          "text": "The purchased print has a template overlay applied by mistake. The original frame is retained in this guest’s order."
+        }
+      ],
+      "choices": [
+        {
+          "id": "reprint",
+          "label": "Have the lab reprint the original",
+          "detail": "Use the verified original, without the signature layer.",
+          "target": 10,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The lab sends the corrected family photo. No autograph is included.",
+            "partial": "The original is located, but a corrected print won’t be ready today.",
+            "setback": "The first replacement has the signature twice. You stop the order and keep the reprint open."
+          },
+          "requires": [
+            "photo"
+          ]
+        },
+        {
+          "id": "refund",
+          "label": "File the photo refund",
+          "detail": "Refund the verified defective print. Don’t send another family’s photo.",
+          "target": null,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The defective print is refunded. The photo team keeps the original order private."
+          },
+          "requires": [
+            "photo"
+          ],
+          "judgment": 2
+        }
+      ]
+    },
+    {
+      "id": "monster",
+      "park": "backlot",
+      "land": "Creature Coast",
+      "subject": "The monster has my locker key",
+      "sender": "Riley Park",
+      "body": "The monster took my wrist tag as part of the show. Wardrobe says the tail is on a shuttle to EverAfter. My bag is not.",
+      "records": [
+        {
+          "id": "locker",
+          "label": "Locker desk register",
+          "text": "The registered guest has verified ownership. Staff can arrange escorted retrieval without the original tag."
+        },
+        {
+          "id": "wardrobe",
+          "label": "Wardrobe movement log",
+          "text": "Retention Pond costume moved to EverAfter for a surprise appearance. A wrist tag was logged in the costume pocket."
+        }
+      ],
+      "choices": [
+        {
+          "id": "bag",
+          "label": "Arrange escorted retrieval",
+          "detail": "Verify the locker owner and get the bag without chasing the costume.",
+          "target": 10,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The locker attendant confirms the handoff. Riley retrieves the bag.",
+            "partial": "The bag is secured and an escort is assigned, but pickup has not happened.",
+            "setback": "The supervisor is away from the locker desk. The bag stays secured."
+          },
+          "requires": [
+            "locker"
+          ],
+          "follow": {
+            "success": "monster-return"
+          },
+          "expires": true
+        },
+        {
+          "id": "key",
+          "label": "Recall the costume pocket",
+          "detail": "Try to get the original tag back before the transport cutoff.",
+          "target": 16,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Wardrobe gets the tag back to the locker desk before the guest leaves.",
+            "partial": "Wardrobe finds the tag, but the return shuttle time is unconfirmed.",
+            "setback": "The costume returns without the tag. Use the verified locker process instead."
+          },
+          "requires": [
+            "locker",
+            "wardrobe"
+          ],
+          "expires": true
+        },
+        {
+          "id": "handoff",
+          "label": "Assign the locker desk",
+          "detail": "Keep the bag secure and give its registered owner a confirmed contact.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "The locker lead owns the secure handoff and will contact Riley through the record."
+          },
+          "requires": [
+            "locker"
+          ],
+          "judgment": 2
+        }
+      ],
+      "blocked": true,
+      "deadline": 3
+    },
+    {
+      "id": "boat",
+      "park": "backlot",
+      "land": "Stunt Harbor",
+      "subject": "We paid for a boat that wasn’t in the boat show",
+      "sender": "Amari Cole",
+      "body": "The tickets say Harbor Heist. We saw four people agree to steal a boat and then adjourn.",
+      "records": [
+        {
+          "id": "show",
+          "label": "Show Control log",
+          "text": "Harbor Heist ran the weather cut with no launch. Two premium seats remain for a later full show, subject to confirmation."
+        }
+      ],
+      "choices": [
+        {
+          "id": "seats",
+          "label": "Get the two seats for the full cut",
+          "detail": "Ask Cam to confirm before sending times.",
+          "target": 13,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Cam confirms two seats for the later full cut. The boat is back on the call sheet.",
+            "partial": "The seats are held, but the launch is still subject to weather. You explain the difference.",
+            "setback": "The full cut is canceled again. The complimentary hold is released."
+          },
+          "requires": [
+            "show"
+          ],
+          "follow": {
+            "partial": "boat-return"
+          }
+        },
+        {
+          "id": "handoff",
+          "label": "Send the advertised promise to Ticketing",
+          "detail": "Ask Bea to compare the confirmation with what was actually delivered.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "Bea takes the record and will confirm which remedy applies."
+          },
+          "requires": [
+            "show"
+          ],
+          "judgment": 2
+        }
+      ]
+    },
+    {
+      "id": "badge",
+      "park": "backlot",
+      "land": "The Midnight Lot",
+      "subject": "Add my household to the private preview list",
+      "sender": "Quinn Vale",
+      "body": "Our production coordinator approved a director’s preview. Please add our household from this email. There is no need to check with the events desk.",
+      "records": [
+        {
+          "id": "preview",
+          "label": "Preview roster and approval record",
+          "text": "This is a staff rehearsal with no guest invitations. The events desk has no approval under this request; Security owns the review."
+        }
+      ],
+      "choices": [
+        {
+          "id": "verify",
+          "label": "Hold and verify with the events desk",
+          "detail": "Don’t add names or reveal the roster from an inbound email.",
+          "target": null,
+          "status": "Pending verification",
+          "outcomes": {
+            "success": "The request is held. The events desk will verify through its listed contact route."
+          },
+          "requires": [],
+          "judgment": 2
+        },
+        {
+          "id": "report",
+          "label": "Refer the documented mismatch",
+          "detail": "Record what the events desk actually confirmed and refer to Security.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "Security takes the request with the mismatched approval claim. No guest or roster information is released."
+          },
+          "requires": [
+            "preview"
+          ],
+          "judgment": 2
+        }
+      ],
+      "kind": "verification"
+    },
+    {
+      "id": "access",
+      "park": "backlot",
+      "land": "Tomorrow on Film",
+      "subject": "We were sent to an entrance my dad couldn’t use",
+      "sender": "Sam Rivera",
+      "body": "The app sent us to Gate B. A staff member at the ramp sent us back to Gate B again. My dad can’t use the stairs. We’re still here.",
+      "records": [
+        {
+          "id": "access-route",
+          "label": "Guest Access route note",
+          "text": "Accessibility staff confirm the ground-level entrance is Gate C. A named host can meet the party at the Gate B information point."
+        }
+      ],
+      "choices": [
+        {
+          "id": "route",
+          "label": "Get a host and escalate the access report",
+          "detail": "Take the confirmed step-free route and keep the system failure open.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "Guest Access assigns a host at Gate B and confirms the step-free route. The conflicting directions are escalated for correction."
+          },
+          "requires": [
+            "access-route"
+          ],
+          "judgment": 2
+        }
+      ],
+      "kind": "escalation",
+      "tone": "serious"
+    },
+    {
+      "id": "duke-return",
+      "park": "resort",
+      "land": "Hotel",
+      "subject": "His Grace would like to check out",
+      "sender": "Morgan Ellis",
+      "body": "We have the parcel, thank you. The receipt says the room needs the duke’s personal seal to close. He just lost a tooth.",
+      "records": [
+        {
+          "id": "folio",
+          "label": "Hotel folio",
+          "text": "Morgan is the folio holder. The courtesy title should never have been required to close the account."
+        }
+      ],
+      "choices": [
+        {
+          "id": "correct",
+          "label": "Have the hotel use the folio holder",
+          "detail": "Correct the closing record without rewriting the souvenir.",
+          "target": null,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "Morgan receives a normal checkout receipt. His Grace keeps the certificate."
+          },
+          "requires": [
+            "folio"
+          ],
+          "judgment": 2
+        }
+      ],
+      "callback": true
+    },
+    {
+      "id": "monster-return",
+      "park": "resort",
+      "land": "Lost Property",
+      "subject": "Good news: the tail found us",
+      "sender": "Riley Park",
+      "body": "We got the bag. The resort just emailed to say the monster’s tail is ready to collect in my name. Please tell me I don’t own this now.",
+      "records": [
+        {
+          "id": "tag",
+          "label": "Lost Property log",
+          "text": "The found tag was linked to the entire costume instead of the tag itself. Riley’s bag is already returned."
+        }
+      ],
+      "choices": [
+        {
+          "id": "fix",
+          "label": "Separate the costume from the claim",
+          "detail": "Keep the original retrieval closed. Remove the accidental costume claim.",
+          "target": null,
+          "status": "Resolved",
+          "outcomes": {
+            "success": "The costume goes back to Wardrobe. Riley receives a note confirming there is nothing else to collect."
+          },
+          "requires": [
+            "tag"
+          ],
+          "judgment": 2
+        }
+      ],
+      "callback": true
+    },
+    {
+      "id": "boat-return",
+      "park": "backlot",
+      "land": "Stunt Harbor",
+      "subject": "Update: is a rehearsal a show?",
+      "sender": "Amari Cole",
+      "body": "We followed the viewing update. The seats are real. The staff say this run is a rehearsal, not the show.",
+      "records": [
+        {
+          "id": "cut",
+          "label": "Show Control schedule",
+          "text": "Premium seating was held but never confirmed for a public full performance. The rehearsal is not the promised performance."
+        }
+      ],
+      "choices": [
+        {
+          "id": "handoff",
+          "label": "Return this to Cam with both records",
+          "detail": "Keep the premium remedy open with the show team.",
+          "target": null,
+          "status": "Handed off",
+          "outcomes": {
+            "success": "Cam owns the booking correction. The rehearsal is not recorded as an attended full show."
+          },
+          "requires": [
+            "cut"
+          ],
+          "judgment": 2
+        }
+      ],
+      "callback": true
+    }
+  ]
+}
