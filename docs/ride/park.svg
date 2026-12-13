@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470" width="700" height="470">
+<defs>
+ <pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#6f6a42" opacity=".17"/><circle cx="13" cy="8" r=".55" fill="#4c7b68" opacity=".25"/><path d="M7 16h2" stroke="#977e45" stroke-width=".55" opacity=".2"/></pattern>
+ <pattern id="water" width="41" height="17" patternUnits="userSpaceOnUse"><path d="M2 8q5-4 11 0t11 0" stroke="#74a09d" stroke-width="1" fill="none" opacity=".6"/></pattern>
+ <g id="pine"><path d="M0-15 8-3H4l7 8H-11l7-8h-4z" fill="#699476"/><path d="M0 5v4" stroke="#7c6c4d" stroke-width="2"/></g>
+ <g id="bush"><circle cx="-6" r="6" fill="#9ab384"/><circle cx="2" cy="-4" r="8" fill="#7caa7e"/><circle cx="9" cy="0" r="6" fill="#a7bf91"/></g>
+ <g id="star"><path d="M0-7 2-2l5 2-5 2-2 5-2-5-5-2 5-2z" fill="#c5894a"/></g>
+</defs>
+<path fill="#f4eacd" d="M0 0h700v470H0z"/><path fill="url(#grain)" d="M0 0h700v470H0z"/>
+<path fill="#dce1b5" d="M13 26Q76 5 211 20q77 36 46 99c-33 66-90 93-202 89-39-7-53-23-42-52zm439 18q149-66 223 2l10 145q-49 40-142 15-68-20-103-69-26-51 12-93z"/>
+<path fill="#e5d9a6" d="M64 237q62-27 142 2t48 86q-38 44-131 39t-79-55zm430 7q94-36 150 4t11 91q-52 50-134 23t-68-64z"/>
+<path fill="#b4cbc0" stroke="#8caa9e" stroke-width="2" d="M276 32q89-35 144 7t21 99q-18 27-10 54 12 40-36 61t-109-7q-53-22-26-64 22-33-5-63-44-62 21-87z"/>
+<path fill="url(#water)" d="M276 32q89-35 144 7t21 99q-18 27-10 54 12 40-36 61t-109-7q-53-22-26-64 22-33-5-63-44-62 21-87z"/>
+<path d="M318 158h64v31h-64z" fill="#bf9f68" stroke="#966d4c" stroke-width="2"/>
+<path d="M325 164h50m-50 7h50m-50 7h50m-50 6h50" stroke="#ead1a4" stroke-width="2"/>
+<path fill="#d4deb2" d="M12 381q35-32 117-9t92 74l-18 16H12zm462 60q28-69 108-68 65-13 103 17v72H477z"/>
+<ellipse cx="350" cy="318" rx="70" ry="47" fill="#f5edda" stroke="#b9aa82" stroke-width="2"/>
+<path d="M290 327q60 24 120 0m-103 17h86" fill="none" stroke="#d6c29b" stroke-width="2"/>
+<g opacity=".88">
+ <use href="#pine" x="51" y="53"/><use href="#pine" x="27" y="73"/><use href="#bush" x="66" y="145"/><use href="#pine" x="221" y="69"/><use href="#pine" x="212" y="143"/><use href="#pine" x="30" y="173"/>
+ <use href="#pine" x="642" y="48"/><use href="#pine" x="668" y="68"/><use href="#bush" x="618" y="163"/><use href="#pine" x="489" y="67"/><use href="#pine" x="659" y="163"/>
+ <use href="#bush" x="50" y="337"/><use href="#bush" x="205" y="341"/><use href="#bush" x="644" y="339"/><use href="#bush" x="490" y="352"/>
+ <use href="#pine" x="47" y="424"/><use href="#pine" x="70" y="412"/><use href="#pine" x="116" y="449"/><use href="#pine" x="652" y="421"/><use href="#pine" x="620" y="438"/><use href="#pine" x="592" y="415"/>
+</g>
+<path d="M50 118q12-56 42-56t50 56q23-73 55-51l26 50m-170 1h172m-158-28v28m22-51v51m22-37v37m65-52v52m19-46v46" fill="none" stroke="#9c624c" stroke-width="2.4" opacity=".65"/>
+<path d="M526 51q35-29 67 0l-13 28h-42z" fill="#b8cabb" stroke="#588373" stroke-width="2" opacity=".74"/>
+<use href="#star" x="602" y="46"/><use href="#star" x="508" y="35"/><use href="#star" x="118" y="41"/>
+<path d="M317 291v-38h15v-15h15v15h22v-20h15v58" stroke="#a99b75" fill="#e6d2a8" stroke-width="2" opacity=".8"/>
+<path d="M26 16h648q10 0 10 10v418q0 10-10 10H26q-10 0-10-10V26q0-10 10-10z" stroke="#b2a479" stroke-width="1" fill="none" opacity=".65"/>
+</svg>

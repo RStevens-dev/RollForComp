@@ -2,31 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#161419">
-<meta name="description" content="Run Wonderland World’s effects booth. Patch the show, roll the d20, and make the chaos look intentional.">
-<title>The Weather Is Under Contract</title>
-<link rel="stylesheet" href="./weather/booth.css?v=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173930">
+<meta name="description" content="One last coaster, one lost bag, and 45 in-game minutes. A fresh park route puzzle every day.">
+<title>One Last Ride · Wonderland World</title>
+<link rel="stylesheet" href="./ride/map.css?v=1">
 <script>
- if(new URLSearchParams(location.search).get('shift')==='parade') location.replace('./exception-desk.html?shift=parade'+location.hash);
+ if(new URLSearchParams(location.search).get('shift')==='parade')location.replace('./exception-desk.html?shift=parade'+location.hash);
 </script>
 </head>
 <body>
-<header class="mast"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✦</span> WONDERLAND <span>WORLD</span></a><span class="dept">LIVE ENTERTAINMENT / 04</span><a class="archive" href="./exception-desk.html">The Exception Desk ↗</a></header>
+<header class="marquee"><a href="./" class="brand"><span aria-hidden="true">✦</span> WONDERLAND WORLD</a><span class="dept">EVERAFTER KINGDOM</span><details class="archive"><summary>Other games</summary><div><a href="./weather-booth.html">The Weather Is Under Contract</a><a href="./exception-desk.html">The Exception Desk</a></div></details></header>
 <main>
- <div class="heading"><div><p class="eyebrow">BACKLOT STUDIO <span></span> EFFECTS BOOTH</p><h1>The Weather Is <em>Under Contract</em></h1></div><p class="assignment"><span>TONIGHT’S SHOW</span><strong>The King’s Dry Entrance</strong></p></div>
- <div id="show-strip" class="strip" aria-label="Show schedule"></div>
- <div class="shell">
-  <section class="camera" aria-label="Stage monitor">
-   <div class="camera-bar"><span class="live"><i></i> STAGE FEED</span><span>CAM 04 / COURTYARD</span></div>
-   <div id="stage" class="stage"></div>
-   <div id="caption" class="caption"></div>
+ <div class="welcome"><div><p class="kicker">THE DAILY PARK PUZZLE</p><h1>One Last <em>Ride</em></h1></div><div class="datestamp"><span>EVENING TICKET</span><time id="day"></time><a id="today" href="./" hidden>Today’s puzzle →</a></div></div>
+ <div class="board">
+  <section class="map-card" aria-labelledby="map-title">
+   <div class="map-header"><h2 id="map-title">Tonight’s park map</h2><span>WALK TIMES IN MINUTES</span></div>
+   <div id="map" class="map"><img src="./ride/park.svg" alt="" width="700" height="470"><svg id="lines" viewBox="0 0 700 470" aria-hidden="true"></svg><div id="pins" class="pins"></div></div>
+   <div class="map-foot"><span><i></i> Your route</span><span><i></i> Closed path</span><span>Tap a connected stop to walk.</span></div>
   </section>
-  <section id="panel" class="panel" aria-label="Effects console"></section>
+  <section id="desk" class="desk" aria-label="Your park visit"></section>
  </div>
- <footer><details><summary>How to run the booth</summary><p>Patch a Lead effect, optionally an Accent, then roll the d20. Correct leads win applause. Hit the requested pairing for an extra sponsor cue. Fog and rain share the Wet Line; wind and confetti share Air. Sharing a line or using it hot makes the roll harder. Rest a line or spend one of two vents. Wind clears the deck; paper sticks to a wet stage. No real-time countdown.</p></details><span>PROTOTYPE / ONE SHOW, SIX CUES</span></footer>
- <noscript><p>This prototype needs JavaScript to run. <a href="./exception-desk.html">Open the previous game</a>.</p></noscript>
+ <div id="announcement" class="sr-only" aria-live="polite"></div>
+ <footer><details><summary>Closing-time rules</summary><p>Join a ride queue before the park closes and you can ride, however long the wait. The Churro Cart closes on time. Lost &amp; Found clears its closing queue, then leaves at the posted cutoff. Pickups must finish by then. No new searches after park close. Walking and leaving are always allowed. The clock moves only when you act.</p></details><span>NEW PUZZLE DAILY AT 00:00 UTC · NO DICE</span></footer>
+ <noscript><p>Enable JavaScript to play the daily puzzle.</p></noscript>
 </main>
-<script type="module" src="./weather/booth.mjs?v=1"></script>
+<script type="module" src="./ride/map.mjs?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161419">
+<meta name="description" content="Run Wonderland World’s effects booth. Patch the show, roll the d20, and make the chaos look intentional.">
+<title>The Weather Is Under Contract</title>
+<link rel="stylesheet" href="./weather/booth.css?v=1">
+<script>
+ if(new URLSearchParams(location.search).get('shift')==='parade') location.replace('./exception-desk.html?shift=parade'+location.hash);
+</script>
+</head>
+<body>
+<header class="mast"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✦</span> WONDERLAND <span>WORLD</span></a><span class="dept">LIVE ENTERTAINMENT / 04</span><a class="archive" href="./exception-desk.html">The Exception Desk ↗</a></header>
+<main>
+ <div class="heading"><div><p class="eyebrow">BACKLOT STUDIO <span></span> EFFECTS BOOTH</p><h1>The Weather Is <em>Under Contract</em></h1></div><p class="assignment"><span>TONIGHT’S SHOW</span><strong>The King’s Dry Entrance</strong></p></div>
+ <div id="show-strip" class="strip" aria-label="Show schedule"></div>
+ <div class="shell">
+  <section class="camera" aria-label="Stage monitor">
+   <div class="camera-bar"><span class="live"><i></i> STAGE FEED</span><span>CAM 04 / COURTYARD</span></div>
+   <div id="stage" class="stage"></div>
+   <div id="caption" class="caption"></div>
+  </section>
+  <section id="panel" class="panel" aria-label="Effects console"></section>
+ </div>
+ <footer><details><summary>How to run the booth</summary><p>Patch a Lead effect, optionally an Accent, then roll the d20. Correct leads win applause. Hit the requested pairing for an extra sponsor cue. Fog and rain share the Wet Line; wind and confetti share Air. Sharing a line or using it hot makes the roll harder. Rest a line or spend one of two vents. Wind clears the deck; paper sticks to a wet stage. No real-time countdown.</p></details><span>PROTOTYPE / ONE SHOW, SIX CUES</span></footer>
+ <noscript><p>This prototype needs JavaScript to run. <a href="./exception-desk.html">Open the previous game</a>.</p></noscript>
+</main>
+<script type="module" src="./weather/booth.mjs?v=1"></script>
+</body>
+</html>
