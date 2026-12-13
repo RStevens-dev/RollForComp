@@ -55,3 +55,7 @@ When a refund is verified, you can pay it in full, short the tax, or deny it. Th
 ## Checking records
 
 The Send button never requires a record check. Checking the records lets you see whether they back your draft or contradict it, and allows June’s help. V7 applies a hidden signed modifier on ordinary rolls; the reader shows the actual records and outcome, never the number. Sending unchecked raises the target by up to 3. Success earns a June call; a miss loses judgment and adds a warning, or two for an unchecked natural 1. Three warnings end a shift. A natural 20 cannot undo an expired offer or complete a still-unverified handoff.
+
+### Play The Wrong Parade
+
+Open **Help and settings → Play The Wrong Parade**, or visit [the assignment directly](https://rstevens-dev.github.io/RollForComp/docs/?shift=parade). It’s a separate ten-email shift about two parks trying to put one animatronic king on the right stage. The last email follows from what you actually sent about the transfer. Replay it to try a different reply; the career save, rank, and dice aren’t affected.

@@ -1,10 +1,13 @@
-import {SAVE_KEY,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=8';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=8';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=8';
+import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=9';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=9';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=9';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
+const paradeMode=new URLSearchParams(location.search).get('shift')==='parade';
+const SAVE_KEY=paradeMode?'rollforcomp.parade.v1':CAREER_SAVE_KEY;
 const currentCatalog=INSTINCT_VERSION,careerVersion='wonderland-v3',packs=new Map();
+const saveCatalog=version=>(version===PARADE_VERSION)===paradeMode;
 const fetchCatalog=async version=>{
  const response=await fetch('./catalog/'+version+'.json');
  if(!response.ok)throw Error('Couldn’t load the case catalog.');
@@ -13,9 +16,13 @@ const fetchCatalog=async version=>{
  return value;
 };
 const loadPack=async version=>{
- if(!['wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(![PARADE_VERSION,'wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
   const request=(async()=>{
+   if(version===PARADE_VERSION){
+    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=9')]);
+    return chapter.paradeCatalog(base);
+   }
    if(version===currentCatalog||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
    if(version===INSTINCT_TRAINING_VERSION||version===OPEN_TRAINING_VERSION)return validateCatalog({...await loadPack(careerVersion),version});
    if(version===RISK_CATALOG_VERSION)return rebalanceCatalog(await loadPack(MAIL_BANK_VERSION));
@@ -45,25 +52,25 @@ let state={schema:1,screen:'welcome',run:null,selected:'welcome',folder:'inbox',
 let sound=false,audio=null,inboxScroll=0,diceFinish='standard';
 try{
  sound=localStorage.getItem('rollforcomp.audio')==='on';
- diceFinish=localStorage.getItem('rollforcomp.dice-finish')==='clawback'?'clawback':'standard';
+ diceFinish=localStorage.getItem(paradeMode?'rollforcomp.parade.dice-finish':'rollforcomp.dice-finish')==='clawback'?'clawback':'standard';
 }catch{}
 const setNotice=message=>{$('#notice').textContent=message;};
 const restore=async()=>{
  let raw;
  try{raw=localStorage.getItem(SAVE_KEY);lastRaw=raw;}catch{storageUnavailable=true;recoveryMessage='This browser won’t save progress. The game still runs until you close or reload this tab.';}
- let version=careerVersion;
- if(raw)try{version=JSON.parse(raw)?.run?.catalog??careerVersion;}catch{}
+ let version=paradeMode?PARADE_VERSION:careerVersion;
+ if(raw)try{version=JSON.parse(raw)?.run?.catalog??version;}catch{}
  try{usePack(await loadPack(version));}
  catch{
   if(!raw||version===currentCatalog){message.innerHTML='<article><h1>Inbox unavailable</h1><p>The case catalog couldn’t load. Reload to try again.</p></article>';return;}
-  try{usePack(await loadPack(careerVersion));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
+  try{usePack(await loadPack(paradeMode?PARADE_VERSION:careerVersion));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
  }
  if(raw){
-  try{state=decodeSave(raw,pack);}
+  try{if(!saveCatalog(version))throw Error('Different save slot');state=decodeSave(raw,pack);}
   catch{saveBlocked=true;recoveryMessage='This save could not be opened. It hasn’t been overwritten. You can export it, import another saved game, or start over.';}
  }
  render();if(recoveryMessage)setNotice(recoveryMessage);
- if(state.run?.mode==='training')void loadPack(currentCatalog).catch(()=>{});
+ if(!paradeMode&&state.run?.mode==='training')void loadPack(currentCatalog).catch(()=>{});
 };
 function canWrite(){
  if(foreignSave||saveBlocked)return false;
@@ -107,13 +114,14 @@ const rankTag=c=>caseRank(c)?'<span class="case-rank">'+esc(SUPPORT_RANKS[caseRa
 function row(c,selected,extra=''){
  return '<button type="button" class="mail" data-case="'+esc(c.id)+'" '+(selected===c.id?'aria-current="true"':'')+'><span class="mail-from"><span>'+esc(c.sender)+'</span>'+extra+'</span><strong>'+esc(c.subject)+'</strong><span class="case-tags">'+tag(c)+rankTag(c)+'</span></button>';
 }
+const paradeWelcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'The Wrong Parade'};
 const welcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'Welcome aboard. The shuttle isn’t.'};
 function renderFolders(){
  const r=state.run,openItems=r?review(r).unresolved:[],hasBulletins=!!(pack.bulletins?.length&&r?.mode==='full');
  folders.innerHTML=[['inbox','Inbox',r?(finished(r)?0:r.queue.length):1],['sent','Sent',r?.entries.length??0],...(openItems.length?[['waiting','Waiting on',openItems.length]]:[]),...(hasBulletins?[['bulletins','Staff mail',null]]:[])].map(([id,label,count])=>'<button type="button" class="folder" data-folder="'+id+'" '+(state.folder===id?'aria-current="page"':'')+'>'+label+(count!==null?' <span>'+count+'</span>':'')+'</button>').join('');
  const group=state.folder==='sent'?'Sent':state.folder==='review'?'Performance review':state.folder==='bulletins'?'Staff mail':state.folder==='waiting'?'Waiting on':'Inbox';
  let rows='';
- if(!r)rows=row(welcome,state.selected);
+ if(!r)rows=row(paradeMode?paradeWelcome:welcome,state.selected);
  else if(state.folder==='bulletins')rows=(pack.bulletins??[]).map(c=>row(c,state.selected)).join('');
  else if(state.folder==='review')rows='<p class="empty"><strong>June Alvarez</strong><br>Your shift handover</p>';
  else if(state.folder==='waiting')rows=openItems.slice().reverse().map(e=>row(byId.get(e.id),state.selected,'<span>'+esc(e.status)+'</span>')).join('');
@@ -129,7 +137,7 @@ function layout(title,meta,body){return '<article>'+(state.folder==='review'?'':
 function render(){
  if(!pack)return;
  const r=state.run, endedRank=r?.endedEarly?review(r).nextRank:r?.rank??0;
- $('#support-rank').textContent=saveBlocked||foreignSave?'':SUPPORT_RANKS[endedRank];
+ $('#support-rank').textContent=saveBlocked||foreignSave?'':paradeMode?'Special assignment':SUPPORT_RANKS[endedRank];
  shell.dataset.pane=state.pane==='list'?'list':'mail';
  $('#search').disabled=!state.run||saveBlocked||foreignSave;
  const complete=!!state.run&&finished(state.run)&&!saveBlocked&&!foreignSave, reviewButton=$('#performance-review');
@@ -138,7 +146,7 @@ function render(){
  const shiftButton=$('#shift-control'),activeFull=r?.mode==='full'&&!finished(r);
  shiftButton.hidden=saveBlocked||foreignSave||(!complete&&r?.mode==='training');
  shiftButton.disabled=starting;
- shiftButton.textContent=activeFull?'End shift':'Start shift';
+ shiftButton.textContent=activeFull?'End shift':paradeMode&&complete?'Replay shift':'Start shift';
  shiftButton.toggleAttribute('data-end',activeFull);
  reviewButton.hidden=!complete;
  $('#review-label').textContent=reviewLabel;
@@ -150,6 +158,10 @@ function render(){
  if(foreignSave){message.innerHTML=layout('This game is open in another tab','', '<p>Reload to pick up the latest saved progress.</p><div class="actions">'+btn('Reload the game','reload','primary')+'</div>');return;}
  if(saveBlocked){
   message.innerHTML=layout('Your saved game needs attention','', '<p>'+esc(recoveryMessage)+'</p><div class="actions">'+btn('Export saved data','export')+btn('Import a save','import')+btn('Start over','reset','primary')+'</div>');return;
+ }
+ if(!state.run&&paradeMode){
+  message.innerHTML=layout(paradeWelcome.subject,tag(paradeWelcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p><strong>Special assignment · 10 emails</strong></p><p>EverAfter’s finale needs a king. Backlot has one with a freight cart and an operator at lunch. Both parks have already told the sponsor the problem is solved.</p><p>Work the inbox in any order. Records are optional, replies move the clock, and whoever actually turns up at the parade will be your problem.</p><p>This assignment saves separately. It won’t change your career, rank, or unlocked dice.</p></div><div class="actions">'+btn('Open the parade inbox','training','primary')+'</div>');
+  return;
  }
  if(!state.run){
   message.innerHTML=layout(welcome.subject,tag(welcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p>Welcome to Wonderland World. <strong>EverAfter Kingdom</strong> sells the perfect fairy-tale day. <strong>Backlot Studio</strong> sells the director’s cut. We answer for both.</p><p>Read the complaint, check our records, and decide what you’re willing to put in writing.</p><p>First up: the replacement shuttle dropped a family at Backlot. Their princess breakfast is at EverAfter, and it starts in twelve minutes.</p><p>June</p></div><div class="actions">'+btn('Open the shuttle complaint','training','primary')+'</div>');return;
@@ -195,6 +207,10 @@ function renderCase(c,r,e=null){
   animate=false;
  }else{
   const canRoll=!!o&&(o.target!==null||valid.unchecked);
+  const preview=o?'<span class="muted">To '+esc(c.sender)+'</span><p>'+esc(replyFor(c,o,d))+'</p>'+
+   (o.riskNote?'<p class="muted">'+esc(o.riskNote)+'</p>':'')+
+   (o.clueDraft&&d.records.includes(o.clueDraft.record)?'<span class="clue-update">Updated after checking resort records</span>':''):'';
+  const composerPreview=!o?'':paradeMode?'<details class="reply-preview compact-draft" '+(matchMedia('(max-width:760px)').matches?'':'open')+'><summary>Preview the exact reply</summary>'+preview+'</details>':'<div class="reply-preview">'+preview+'</div>';
   const rollLabel=o?.refundAction==='full'?'Pay refund &amp; roll for review':o?.refundAction==='short'?'Pay minus tax &amp; roll':
    o?.refundAction==='deny'?'Deny refund &amp; roll':o?.closeCheck?'Send reply &amp; roll follow-through':valid.unchecked?'Roll &amp; send unchecked':'Roll d20 &amp; send';
   const evidenceNote=!o?'':valid.expired?'<p class="awaiting">This offer has expired. You can send it, but the resort cannot deliver it.'+(valid.unchecked?' The draft is also unchecked.':'')+'</p>':
@@ -205,7 +221,7 @@ function renderCase(c,r,e=null){
   content+=evidenceHtml+'<section class="composer" aria-labelledby="reply-title"><h2 id="reply-title">Choose your reply</h2><div role="group" aria-labelledby="reply-title">'+c.choices.map(choice=>{
    const a=allowed(r,c,choice),expired=!!a.expired&&!a.ok;
    return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong>'+(choice.detail?'<small>'+esc(choice.detail)+'</small>':'')+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
-  }).join('')+'</div>'+(o?'<div class="reply-preview"><span class="muted">Draft · To '+esc(c.sender)+'</span><p>'+esc(replyFor(c,o,d))+'</p>'+(o.riskNote?'<p class="muted">'+esc(o.riskNote)+'</p>':'')+(o.clueDraft&&d.records.includes(o.clueDraft.record)?'<span class="clue-update">Updated after checking resort records</span>':'')+'</div>':'')+evidenceNote+'<div class="actions">'+(canRoll&&!valid.unchecked?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(valid.unchecked?'June cannot help on an unchecked roll.':o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(canRoll?die(null)+rollLabel:'File reply')+'</button></div></section>';
+  }).join('')+'</div>'+composerPreview+evidenceNote+'<div class="actions">'+(canRoll&&!valid.unchecked?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(valid.unchecked?'June cannot help on an unchecked roll.':o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(canRoll?die(null)+rollLabel:'File reply')+'</button></div></section>';
  }
  const warning=r.mode==='full'&&r.strikes?'<div class="warning" role="status"><span class="strikes" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<r.strikes?'filled':'')+'"></i>').join('')+'</span><strong>Warning '+r.strikes+' of 3.</strong> A natural 20 clears them.</div>':'';
  message.innerHTML=layout(c.subject,warning+'<div class="topline">'+tag(c)+rankTag(c)+'<span class="muted">'+esc(c.land)+(c.training?' · Training':'')+'</span></div>',content);
@@ -217,18 +233,21 @@ function renderReview(r){
  const v=review(r),won=v.win,miss=v.miss;
  const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank,demoted=v.nextRank<v.rank;
  const rank=SUPPORT_RANKS[v.rank],nextRank=SUPPORT_RANKS[v.nextRank];
- const rankLine=promoted?'<p class="promotion"><strong>Promoted to '+nextRank+'.</strong> Your next shift adds '+nextRank+' cases alongside the earlier queues.</p>':
+ const commitments=paradeMode?r.entries.filter(e=>['parade-gus','parade-curtain','parade-crown'].includes(e.id)):[];
+ const recap=commitments.length?'<section class="review commitments"><h2>What you put in writing</h2>'+commitments.map(e=>'<div><strong>'+esc(e.subject)+'</strong><blockquote>'+esc(e.reply)+'</blockquote><p>'+esc(e.line)+'</p></div>').join('')+'</section>':'';
+ const rankLine=paradeMode?'<p class="muted">Special assignment. Your career and unlocks are unchanged.</p>':promoted?'<p class="promotion"><strong>Promoted to '+nextRank+'.</strong> Your next shift adds '+nextRank+' cases alongside the earlier queues.</p>':
   demoted?'<p class="promotion"><strong>Moved to '+nextRank+'.</strong> You can earn your former rank back on a strong shift.</p>':
   '<p class="muted">Next shift: '+rank+'.'+(v.rank<SUPPORT_RANKS.length-1?' A strong full shift earns '+SUPPORT_RANKS[v.rank+1]+'.':' You can receive cases from every queue.')+'</p>';
- message.innerHTML=layout(v.grade,tag(welcome),'<section class="review"><h2>June’s handover</h2>'+
+ const grade=paradeMode&&v.grade==='Probation passed'?'Parade shift passed':paradeMode&&v.grade==='Probation extended'?'Parade shift needs a follow-up':v.grade;
+ message.innerHTML=layout(grade,tag(welcome),'<section class="review"><h2>June’s handover</h2>'+
   '<p>'+esc(v.reason)+'</p>'+rankLine+
   (won?'<p><strong>Good call:</strong> '+esc(won.choice)+' · '+esc(won.subject)+'.</p>':'')+
   (miss?'<p><strong>Next time:</strong> '+esc(miss.reason||'Make a smaller promise you can confirm before sending.')+' <span class="muted">From “'+esc(miss.subject)+'”.</span></p>':'')+
   (open?'<p><strong>Still on the desk:</strong> '+esc(open.subject)+'.</p>':'<p>Nothing from this shift is still open.</p>')+
-  (v.pending?'<p>A related message is waiting for a later draw.</p>':'')+'</section>'+
+  (v.pending?(paradeMode?'<p>The parade handoff wasn’t filed before you clocked out.</p>':'<p>A related message is waiting for a later draw.</p>'):'')+'</section>'+recap+
   '<p><strong>'+r.entries.filter(e=>e.status==='Resolved').length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
-  '<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>'+
+  (paradeMode?'<p class="muted">Use <strong>Replay shift</strong> to try a different approach, or <a href="./">return to your career</a>.</p>':'<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>')+
   (won?'<div class="actions"><button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button></div>':''));
 }
 function pick(id){
@@ -254,11 +273,12 @@ function chooseFolder(id){
 }
 async function start(mode){
  if(starting||!canWrite())return;
+ if(paradeMode)mode='full';
  const old=state.run;starting=true;$('#shift-control').disabled=true;
  const rank=old?.mode==='full'?review(old).nextRank:0;
  const carry=carryFrom(old);
  try{
-  const nextPack=await loadPack(mode==='training'?INSTINCT_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
+  const nextPack=await loadPack(paradeMode?PARADE_VERSION:mode==='training'?INSTINCT_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
   usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
   if(mode==='training')void loadPack(currentCatalog).catch(()=>{});
@@ -288,7 +308,7 @@ $('#sound').addEventListener('change',e=>{sound=e.target.checked;try{localStorag
 $('#dice-finish').addEventListener('change',e=>{
  if(!cursedUnlocked(state.run))return;
  diceFinish=e.target.value==='clawback'?'clawback':'standard';
- try{localStorage.setItem('rollforcomp.dice-finish',diceFinish);}catch{}
+ try{localStorage.setItem(paradeMode?'rollforcomp.parade.dice-finish':'rollforcomp.dice-finish',diceFinish);}catch{}
  render();
 });
 $('#import-file').addEventListener('change',async e=>{
@@ -296,9 +316,11 @@ $('#import-file').addEventListener('change',async e=>{
  try{
   if(file.size>1_000_000)throw Error('This file is too large to be a saved shift.');
   const raw=await file.text(),candidate=JSON.parse(raw);
-  const nextPack=await loadPack(candidate.run?.catalog??careerVersion);
+  const version=candidate.run?.catalog??(paradeMode?PARADE_VERSION:careerVersion);
+  if(!saveCatalog(version))throw Error('Import this save from its matching inbox: the career and the parade are separate.');
+  const nextPack=await loadPack(version);
   const restored=decodeSave(raw,nextPack);
-  if(!confirm('Replace the saved career in this browser with the imported file?'))return;
+  if(!confirm('Replace the saved '+(paradeMode?'parade assignment':'career')+' in this browser with the imported file?'))return;
   if(localStorage.getItem(SAVE_KEY)!==lastRaw)throw Error('Another tab saved progress. Reload before importing.');
   localStorage.setItem(SAVE_KEY,raw);lastRaw=raw;usePack(nextPack);state=restored;saveBlocked=false;foreignSave=false;
   if($('#preferences').open)$('#preferences').close();render();focusMessage();setNotice('Saved game imported.');
@@ -339,7 +361,7 @@ document.addEventListener('click',e=>{
   if(finished(r)){start('full');break;}
   if(r.mode!=='full')break;
   const preview=endShift(r),v=review(preview),rank=SUPPORT_RANKS[v.rank];
-  const consequence=v.nextRank<v.rank?'You’ll move from '+rank+' to '+SUPPORT_RANKS[v.nextRank]+'.':'You’ll stay on Probation.';
+  const consequence=paradeMode?'Your normal career is unaffected.':v.nextRank<v.rank?'You’ll move from '+rank+' to '+SUPPORT_RANKS[v.nextRank]+'.':'You’ll stay on Probation.';
   if(!confirm('End this shift early? '+consequence+' Your filed replies will be kept for this review.'))break;
   state.run=preview;state.screen='run';state.folder='inbox';state.selected=null;state.pane='mail';
   save();render();focusMessage();
@@ -379,4 +401,9 @@ message.addEventListener('toggle',e=>{
  state.run=updateDraft(state.run,id,{records:[...d.records,rec]});save();render();
  message.querySelector('[data-record="'+CSS.escape(rec)+'"] summary')?.focus({preventScroll:true});
 },true);
+if(paradeMode){
+ document.title='The Wrong Parade · RollForComp';
+ document.documentElement.dataset.parade='true';
+ $('#parade-link').href='./';$('#parade-link').textContent='Return to career inbox';
+}
 restore();

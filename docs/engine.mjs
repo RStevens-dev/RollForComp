@@ -10,9 +10,11 @@ export const OPEN_MAIL_VERSION='wonderland-v6';
 export const OPEN_TRAINING_VERSION='wonderland-training-v6';
 export const INSTINCT_VERSION='wonderland-v7';
 export const INSTINCT_TRAINING_VERSION='wonderland-training-v7';
-const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION;
+export const PARADE_VERSION='wonderland-parade-v1';
+const paradeOpeners=['gus','curtain','crown','drum','sign','hood','caption','ferry','credit'].map(id=>'parade-'+id);
+const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||version===PARADE_VERSION;
 const openMail=version=>hiddenEvidence(version)||version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
-const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION;
+const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||version===PARADE_VERSION;
 const rotatesOpeners=version=>version==='wonderland-v4'||tracksIntegrity(version);
 const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
  Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
@@ -39,6 +41,7 @@ export function validateCatalog(pack){
    if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(rotatesOpeners(pack.version)&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
    if(o.evidenceImpact!==undefined&&(!Number.isInteger(o.evidenceImpact)||!o.evidenceImpact||Math.abs(o.evidenceImpact)>4))fail('Invalid evidence impact: '+c.id);
+   if(o.uncheckedTarget!==undefined&&(pack.version!==PARADE_VERSION||!Number.isInteger(o.uncheckedTarget)||o.uncheckedTarget<2||o.uncheckedTarget>20||o.target===null))fail('Invalid unchecked target: '+c.id);
    if(o.filedFollow&&o.filedFollow!==o.follow?.success)fail('Invalid filed follow-up: '+c.id);
    if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
    if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
@@ -64,6 +67,8 @@ export function validateCatalog(pack){
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
  if(rulesFor(pack.version)>=3&&SUPPORT_RANKS.slice(1).some((_,i)=>pack.cases.filter(c=>!c.callback&&caseRank(c)===i+1).length<2))fail('Each promoted rank needs at least two opening cases');
+ if(pack.version===PARADE_VERSION&&(!paradeOpeners.every(id=>ids.has(id)&&!ids.get(id).callback)||
+  !ids.get(paradeOpeners[0]).choices.every(o=>['success','partial','setback','one','twenty'].every(tier=>o.follow?.[tier]?.startsWith('parade-')))))fail('Missing scripted parade thread');
  return pack;
 }
 export function hash(text){
@@ -99,6 +104,17 @@ export function deal(run){
  const next={...run,pending:run.pending.slice(),pool:run.pool.slice(),queue:run.queue.slice()};
  while(!next.queue.some(q=>q.id===EARLY_EXIT_EMAIL)&&next.queue.length<(run.mode==='training'?1:WINDOW)&&next.entries.length+next.queue.length<next.limit){
   const slot=next.entries.length+next.queue.length;
+  if(next.catalog===PARADE_VERSION){
+   const final=slot===SHIFT_LENGTH-1;
+   // The parade finale is the reply to your transfer email, not a random draw.
+   // Keep it covered until the other nine mails have been filed.
+   if(final&&next.entries.length!==SHIFT_LENGTH-1)break;
+   const report=final?next.pending.shift():null;
+   const id=final?report?.id:next.pool.shift();
+   if(!id)break;
+   next.queue.push({id,arrived:next.entries.length,...(report?{prior:report.prior}:{})});
+   continue;
+  }
   // A promoted shift opens with two rank-specific emails and one lower-rank email.
   // The normal callback draw resumes as each of those first emails is handled.
   const eligible=next.pool[0]===EARLY_EXIT_EMAIL||(next.rules>=3&&next.rank>0&&slot<WINDOW)?[]:next.pending.filter(p=>p.after<=next.clock);
@@ -118,6 +134,7 @@ export function deal(run){
 }
 export function newRun(pack,seed,mode='full',carry=null,rank=0){
  const rules=rulesFor(pack.version);
+ if(pack.version===PARADE_VERSION){mode='full';carry=null;rank=0;}
  if(rules<3||mode==='training')rank=0;
  if(!validRank(rank))throw Error('Unknown support rank');
  const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
@@ -126,7 +143,8 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  const seen=rotatesOpeners(pack.version)?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
  const recency=new Map(seen.map((id,i)=>[id,i]));
  let pool=mode==='training'?[accessible.find(c=>c.training).id]:cases.map(c=>c.id).sort((a,b)=>(recency.get(a)??-1)-(recency.get(b)??-1)||hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
- if(mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
+ if(pack.version===PARADE_VERSION)pool=[...paradeOpeners];
+ if(pack.version!==PARADE_VERSION&&mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
   const lead=['duke','animatronic-transfer','badge'].filter(id=>pool.includes(id));
   pool=[...lead,...pool.filter(id=>!lead.includes(id))];
  }
@@ -187,7 +205,7 @@ export function resolve(pack,run,id,{testFace}={}){
  const unchecked=!!permission.unchecked,expired=!!(openMail(run.catalog)&&permission.expired);
  const checked=!!permission.checked;
  const rolled=o.target!==null||unchecked;
- const target=unchecked?Math.min(20,(o.target??10)+3):o.target;
+ const target=unchecked?(o.uncheckedTarget??Math.min(20,(o.target??10)+3)):o.target;
  if(testFace!==undefined&&(!Number.isInteger(testFace)||testFace<1||testFace>20))throw Error('Invalid test roll');
  const face=rolled?(testFace??dieFace(run.seed,id)):null,assisted=rolled&&!unchecked&&d.assist&&run.calls>0;
  const evidenceBonus=checked&&rolled&&face!==1&&face!==20?(hiddenEvidence(run.catalog)?evidenceFit(c,o,d):2):0;
@@ -236,7 +254,7 @@ export function review(run){
  const rank=run.rules>=3?run.rank:0;
  const passed=ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1];
  const grade=run.endedEarly?'Clocked out early':run.strikes>=3?'Shift ended early':passed?(rank?'Strong shift':'Probation passed'):ratio>=.55?(rank?'Keep practicing':'Probation extended'):'More shadowing needed';
- const nextRank=run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
+ const nextRank=run.catalog===PARADE_VERSION?rank:run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
  const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
  const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
  const win=run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
@@ -253,7 +271,7 @@ export function decodeSave(raw,pack){
  if(s.screen==='welcome'&&s.run===null)return s;
  const r=s.run,rules=rulesFor(pack.version);
  const rank=rules>=3?r?.rank:0;
- const ids=new Set(pack.cases.filter(c=>caseRank(c)<=rank).map(c=>c.id));
+ const ids=new Set(pack.cases.filter(c=>caseRank(c)<=rank&&(pack.version!==PARADE_VERSION||c.id.startsWith('parade-'))).map(c=>c.id));
  if(!r||!validRank(rank)||(r.mode==='training'&&rank!==0)||r.rules!==rules||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
   r.limit!==(r.mode==='training'?1:SHIFT_LENGTH)||!Array.isArray(r.entries)||r.entries.length>r.limit||
   !r.entries.every(e=>ids.has(e.id)&&typeof e.line==='string'&&typeof e.choice==='string'&&typeof e.subject==='string'&&e.score&&
