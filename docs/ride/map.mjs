@@ -71,7 +71,7 @@ function render(){
    if(s.bag)html+='<p>Your bag is already with you.</p>';
    else if(s.t+3>p.pickupCutoff)html+=`<p>The crew leaves at ${time(p.pickupCutoff)}. There isn’t time to finish a pickup.</p>`;
    else if(ready===null)html+=close?'<p>The bag is still at a ride. Search crews stopped taking requests at park close.</p>':
-    `<p>Your bag is still at <strong>${locations[p.bagRide].name}</strong>. Send someone before closing; pick it up once it comes back.</p>`+action('search','Send a search crew','1 minute here · ${p.sweep} minutes for the search');
+    `<p>Your bag is still at <strong>${locations[p.bagRide].name}</strong>. Send someone before closing; pick it up once it comes back.</p>`+action('search','Send a search crew',`1 minute here · ${minute(p.sweep)} for the search`);
    else if(ready>s.t)html+=`<p>Your bag is due at <strong>${time(ready)}</strong>. ${ready+3>p.pickupCutoff?'That’s too late to finish a pickup tonight.':'Wait here or come back before the desk leaves.'}</p>`+
      (ready+3<=p.pickupCutoff?action('wait','Wait for the crew',minute(ready-s.t)):'');
    else html+=`<p>Your bag is here. Finish the pickup by ${time(p.pickupCutoff)}.</p>`+action('bag','Pick up the bag','3 minutes');
