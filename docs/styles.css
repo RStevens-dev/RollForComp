@@ -88,3 +88,6 @@ dialog{border:1px solid var(--line);border-radius:9px;width:min(90vw,650px);max-
 }
 
 .duty-focus{font-weight:700;color:var(--ink)}
+
+.route-note{font-size:.86rem;margin:.42rem 0 .6rem;color:var(--muted)}
+.route-note strong{color:var(--ink)}

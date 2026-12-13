@@ -66,3 +66,11 @@ Open **Help and settings → Play The Wrong Parade**, or visit [the assignment d
 The first full shift, **The Rain Check**, starts with a parade you have to move or cancel. The second, **The Morning After**, opens with a response to what you wrote. The rest of the career draws a mix of related and standalone emails from the same 350 openings and 132 playable follow-ups. Clues are in the email itself. Pick a reply and roll; a few replies deliberately go off script, with no separate step for looking up records.
 
 Active shifts keep their original mail and rules. The new format starts with the next shift without clearing rank, saved progress, or earned dice. To try the new opening without touching an existing career, open the game in a private window.
+
+### The Exception Desk
+
+You're an outside contractor authorized to settle the cases Wonderland World's own teams couldn't. Each ordinary case shows how it got to your desk. The rare direct emails are exceptions to that rule, not a second inbox. Promotions grant you a broader remit: from resolving one team's exception to speaking for both parks.
+
+The opening shifts, **The Rain Check** and **The Morning After**, are still connected. New scenarios in both parks add distinct department voices, six playable follow-ups, and calls where taking a chance is worth it. Existing active shifts keep their original edition and rank.
+
+See the [park-worker playtest guide](design/exception-desk-playtest.md) for the uncoached test script.

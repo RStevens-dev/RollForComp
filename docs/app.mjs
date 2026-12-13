@@ -1,12 +1,12 @@
-import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,PARADE_ENCORE_VERSION,FAST_CAREER_VERSION,FAST_TRAINING_VERSION,isFastCareer,careerBrief,isParade,paradeSponsorBeat,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=12';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=12';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=12';
+import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,PARADE_ENCORE_VERSION,DESK_VERSION,DESK_TRAINING_VERSION,isDesk,deskBrief,FAST_CAREER_VERSION,FAST_TRAINING_VERSION,isFastCareer,careerBrief,isParade,paradeSponsorBeat,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=13';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=13';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=13';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
 const paradeMode=new URLSearchParams(location.search).get('shift')==='parade';
 const SAVE_KEY=paradeMode?'rollforcomp.parade.v1':CAREER_SAVE_KEY;
-const currentCatalog=FAST_CAREER_VERSION,careerVersion='wonderland-v3',packs=new Map();
+const currentCatalog=DESK_VERSION,careerVersion='wonderland-v3',packs=new Map();
 const saveCatalog=version=>isParade(version)===paradeMode;
 const fetchCatalog=async version=>{
  const response=await fetch('./catalog/'+version+'.json');
@@ -16,16 +16,24 @@ const fetchCatalog=async version=>{
  return value;
 };
 const loadPack=async version=>{
- if(![PARADE_VERSION,PARADE_ENCORE_VERSION,'wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,INSTINCT_VERSION,FAST_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(![PARADE_VERSION,PARADE_ENCORE_VERSION,'wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,INSTINCT_VERSION,FAST_CAREER_VERSION,FAST_TRAINING_VERSION,DESK_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
   const request=(async()=>{
    if(isParade(version)){
-    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=12')]);
+    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=13')]);
     return chapter.paradeCatalog(base,version);
+   }
+   if(isDesk(version)){
+    const training=version===DESK_TRAINING_VERSION;
+    const [base,desk,extra]=await Promise.all([
+     loadPack(training?FAST_TRAINING_VERSION:FAST_CAREER_VERSION),import('./exception-desk.mjs?v=13'),
+     training?[]:Promise.all([import('./exception-backlot.mjs?v=13'),import('./exception-everafter.mjs?v=13')]).then(([b,e])=>[...b.backlot,...e.everafter])
+    ]);
+    return desk.exceptionDeskCatalog(base,extra,training);
    }
    if(isFastCareer(version)){
     const training=version===FAST_TRAINING_VERSION;
-    const [base,fast]=await Promise.all([loadPack(training?careerVersion:INSTINCT_VERSION),import('./career-fast.mjs?v=12')]);
+    const [base,fast]=await Promise.all([loadPack(training?careerVersion:INSTINCT_VERSION),import('./career-fast.mjs?v=13')]);
     return fast.fastCareerCatalog(base,training);
    }
    if(version===INSTINCT_VERSION||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
@@ -120,7 +128,7 @@ function row(c,selected,extra=''){
  return '<button type="button" class="mail" data-case="'+esc(c.id)+'" '+(selected===c.id?'aria-current="true"':'')+'><span class="mail-from"><span>'+esc(c.sender)+'</span>'+extra+'</span><strong>'+esc(c.subject)+'</strong><span class="case-tags">'+tag(c)+rankTag(c)+'</span></button>';
 }
 const paradeWelcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'The Wrong Parade'};
-const welcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'Welcome aboard. The shuttle isn’t.'};
+const welcome={id:'welcome',park:'resort',sender:'June Alvarez',subject:'Welcome to The Exception Desk'};
 function renderFolders(){
  const r=state.run,openItems=r?review(r).unresolved:[],hasBulletins=!!(pack.bulletins?.length&&r?.mode==='full');
  folders.innerHTML=[['inbox','Inbox',r?(finished(r)?0:r.queue.length):1],['sent','Sent',r?.entries.length??0],...(openItems.length?[['waiting','Waiting on',openItems.length]]:[]),...(hasBulletins?[['bulletins','Staff mail',null]]:[])].map(([id,label,count])=>'<button type="button" class="folder" data-folder="'+id+'" '+(state.folder===id?'aria-current="page"':'')+'>'+label+(count!==null?' <span>'+count+'</span>':'')+'</button>').join('');
@@ -142,6 +150,9 @@ function layout(title,meta,body){return '<article>'+(state.folder==='review'?'':
 function render(){
  if(!pack)return;
  const r=state.run, fast=paradeMode||isFastCareer(r?.catalog), endedRank=r?.endedEarly?review(r).nextRank:r?.rank??0;
+ const desk=!paradeMode&&(!r||isDesk(r.catalog));
+ $('#mail-brand').textContent=desk?'Exception Desk':'Guest Relations';
+ document.title=paradeMode?'The Wrong Parade · RollForComp':desk?'RollForComp · The Exception Desk':'RollForComp · Wonderland World';
  $('#support-rank').textContent=saveBlocked||foreignSave?'':paradeMode?'Special assignment':SUPPORT_RANKS[endedRank];
  shell.dataset.pane=state.pane==='list'?'list':'mail';
  document.documentElement.toggleAttribute('data-quick-mail',fast);
@@ -171,7 +182,7 @@ function render(){
   return;
  }
  if(!state.run){
-  message.innerHTML=layout(welcome.subject,tag(welcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p>Welcome to Wonderland World. <strong>EverAfter Kingdom</strong> sells the perfect fairy-tale day. <strong>Backlot Studio</strong> sells the director’s cut. We answer for both.</p><p>Read the complaint, pick a reply, and roll to see what happens.</p><p>First up: the replacement shuttle dropped a family at Backlot. Their princess breakfast is at EverAfter, and it starts in twelve minutes.</p><p>June</p></div><div class="actions">'+btn('Open the shuttle complaint','training','primary')+'</div>');return;
+  message.innerHTML=layout(welcome.subject,tag(welcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p>We hired you from outside because everyone inside already has a version of what happened. You don’t report to <strong>Backlot Studio</strong> or <strong>EverAfter Kingdom</strong>. You’re authorized to make the call. Please try not to become version four.</p><p>Intake has already taken a swing at almost everything you’ll see. Pick a reply, roll if there’s a promise to keep, and see what comes back.</p><p>First up: Transport sent a family to the wrong park. Dining says breakfast is in twelve minutes.</p><p>June</p></div><div class="actions">'+btn('Open the shuttle complaint','training','primary')+'</div>');return;
  }
  if(state.folder==='bulletins'){
   const c=byId.get(state.selected);
@@ -188,12 +199,15 @@ function render(){
  message.innerHTML=layout(complete?(r.mode==='training'?'Training complete':'Shift complete'):'Choose a message','',
   '<p class="mailbody">'+(complete?completeCopy:'Choose any available email from the inbox.')+'</p>');
 }
+const priorRoute=c=>'<p class="route-note"><strong>First pass:</strong> '+esc(c.referral)+'</p>';
 function renderCase(c,r,e=null){
- const quick=isFastCareer(r.catalog),fast=paradeMode||quick;
+ const desk=isDesk(r.catalog),quick=isFastCareer(r.catalog),fast=paradeMode||quick;
  const d=draftFor(r,c.id),q=r.queue.find(x=>x.id===c.id),o=choiceFor(c,d.choice),valid=allowed(r,c,o);
  const deadline=q&&c.deadline?Math.max(0,q.arrived+c.deadline-r.entries.length):null;
  const evidenceHtml=fast?'':'<section class="evidence" aria-label="Trusted resort records"><h2>Resort records</h2>'+c.records.map(rec=>'<details data-record="'+esc(rec.id)+'" '+(d.records.includes(rec.id)?'open':'')+'><summary>'+esc(rec.label)+'</summary><p>'+esc(rec.text)+'</p></details>').join('')+'</section>';
- let content='<div class="from">From: '+esc(c.sender)+'<br>To: Guest Relations</div><div class="mailbody"><p>'+esc(c.body)+'</p>'+
+ let content='<div class="from">From: '+esc(c.sender)+'<br>To: '+(desk?'The Exception Desk':'Guest Relations')+'</div>'+
+  (desk?(c.direct?'<p class="route-note"><strong>Direct to the desk</strong></p>':
+    priorRoute(c)):'')+'<div class="mailbody"><p>'+esc(c.body)+'</p>'+
   (quick&&c.fastFacts?.length?'<p class="mail-context">'+c.fastFacts.map(esc).join(' ')+'</p>':'')+(c.blocked?'<p class="blocked">[Blocked by security policy]</p>':'')+'</div>';
  const prior=q?.prior??e?.prior;
  const sponsor=prior?.id==='parade-gus'?paradeSponsorBeat(r):null;
@@ -241,7 +255,7 @@ function renderReview(r){
  if(r.mode==='training'){
   message.innerHTML=layout('Training complete',tag(welcome),'<div class="mailbody"><p><strong>June:</strong> '+esc(r.entries[0]?.line??'The shuttle reply is filed.')+'</p><p>That was one complaint. Now you’ll have three in front of you at a time. Pick the one you can help, or the one that can’t wait.</p><p>Reading emails won’t move the clock. Sending replies will.</p><p>Use <strong>Start shift</strong> in the top bar when you’re ready.</p></div>');return;
  }
- const v=review(r),won=v.win,miss=v.miss,quick=isFastCareer(r.catalog);
+ const v=review(r),won=v.win,miss=v.miss,quick=isFastCareer(r.catalog),desk=isDesk(r.catalog);
  const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank,demoted=v.nextRank<v.rank;
  const rank=SUPPORT_RANKS[v.rank],nextRank=SUPPORT_RANKS[v.nextRank];
  const commitments=paradeMode?r.entries.filter(e=>['parade-gus','parade-curtain','parade-crown'].includes(e.id)||e.id.startsWith('parade-sponsor-')):[];
@@ -263,7 +277,7 @@ function renderReview(r){
   '<p><strong>'+r.entries.filter(e=>e.status==='Resolved').length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
   (paradeMode?'<p class="muted">Use <strong>Replay shift</strong> to try a different approach, or <a href="./">return to your career</a>.</p>':'<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>')+
-  (quick&&promoted?'<p class="muted">'+esc(careerBrief(v.nextRank))+'</p>':'')+
+  (quick&&promoted?'<p class="muted">'+esc(desk?deskBrief(v.nextRank):careerBrief(v.nextRank))+'</p>':'')+
   (won?'<div class="actions"><button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button></div>':''));
 }
 function pick(id){
@@ -294,7 +308,7 @@ async function start(mode){
  const rank=old?.mode==='full'?review(old).nextRank:0;
  const carry=old?.mode==='training'?{...carryFrom(old),firstCareer:true}:carryFrom(old);
  try{
-  const nextPack=await loadPack(paradeMode?PARADE_ENCORE_VERSION:mode==='training'?FAST_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
+  const nextPack=await loadPack(paradeMode?PARADE_ENCORE_VERSION:mode==='training'?DESK_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
   usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
   if(mode==='training')void loadPack(currentCatalog).catch(()=>{});
@@ -317,7 +331,7 @@ function searchRows(){
 $('#help').addEventListener('click',()=>{
  const box=$('#preferences');
  if(!paradeMode) $('.prefs-copy').textContent=isFastCareer(state.run?.catalog)||!state.run?
-  'Pick any available email. The facts are in the message. Choose a reply, roll when there’s a risk, and see what comes back. Sending moves the clock. A strong full shift unlocks the next rank; ending early drops you a rank.':
+  (isDesk(state.run?.catalog)||!state.run?'You’re the outside desk. '+deskBrief(state.run?.rank??0)+' ':'')+'Pick any available email. The facts are in the message. Choose a reply, roll when there’s a risk, and see what comes back. Sending moves the clock. A strong full shift unlocks the next rank; ending early drops you a rank.':
   'This shift keeps its original rules. Check records for context, pick a reply, and roll. The faster inbox arrives when you start your next shift.';
  box.showModal();$('#sound').checked=sound;
  $('#finish-control').hidden=!cursedUnlocked(state.run);

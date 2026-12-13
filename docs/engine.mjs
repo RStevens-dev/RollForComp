@@ -12,14 +12,28 @@ export const INSTINCT_VERSION='wonderland-v7';
 export const INSTINCT_TRAINING_VERSION='wonderland-training-v7';
 export const FAST_CAREER_VERSION='wonderland-v8';
 export const FAST_TRAINING_VERSION='wonderland-training-v8';
-export const isFastCareer=version=>version===FAST_CAREER_VERSION||version===FAST_TRAINING_VERSION;
+export const DESK_VERSION='wonderland-desk-v1';
+export const DESK_TRAINING_VERSION='wonderland-desk-training-v1';
+export const isDesk=version=>version===DESK_VERSION||version===DESK_TRAINING_VERSION;
+export const isFastCareer=version=>version===FAST_CAREER_VERSION||version===FAST_TRAINING_VERSION||isDesk(version);
+const fullFast=version=>version===FAST_CAREER_VERSION||version===DESK_VERSION;
 const careerOpening=[
  ['career-rain-call','career-sock-desk','wet-credits','gen-bench-under-eaves','umbrella-rollcall','career-fog','gen-noisy-teacup','towel-dragon','gen-wet-photo-envelope'],
  ['career-corporate','career-receipt','gen-frog-lectern','gen-pancake-mayor','postcard','gen-pennant-ink','castle-echo','souvenir-migration','soundstage-bread']
 ];
+const deskOpening=[
+ careerOpening[0].map(id=>id==='gen-bench-under-eaves'?'desk-last-bus':id),
+ careerOpening[1].map(id=>id==='gen-frog-lectern'?'desk-gus-email':id)
+];
+const openingFor=version=>version===DESK_VERSION?deskOpening:careerOpening;
 const careerNames=['The Rain Check','The Morning After'];
 const supportBriefs=['One guest, one wonderfully small disaster.','Fix the mess without asking June to write the reply for you.', 'Make two departments agree on what the guest actually gets.','Decide what the whole resort is willing to put in writing.'];
 export const careerBrief=rank=>supportBriefs[rank];
+const deskAuthority=['Settle one team’s complaint within its existing policy.',
+ 'Make a small exception and put one team’s promise in writing.',
+ 'Commit two departments to the same plan.',
+ 'Speak for the whole resort without promising what it can’t deliver.'];
+export const deskBrief=rank=>deskAuthority[rank];
 export const PARADE_VERSION='wonderland-parade-v1';
 export const PARADE_ENCORE_VERSION='wonderland-parade-v2';
 export const isParade=version=>version===PARADE_VERSION||version===PARADE_ENCORE_VERSION;
@@ -36,7 +50,7 @@ export function paradeSponsorBeat(run){
 const paradeOpeners=['gus','curtain','crown','drum','sign','hood','caption','ferry','credit'].map(id=>'parade-'+id);
 const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||isParade(version)||isFastCareer(version);
 const openMail=version=>hiddenEvidence(version)||version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
-const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||isParade(version)||version===FAST_CAREER_VERSION;
+const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||isParade(version)||fullFast(version);
 const rotatesOpeners=version=>version==='wonderland-v4'||tracksIntegrity(version);
 const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
  Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
@@ -89,7 +103,13 @@ export function validateCatalog(pack){
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
  if(rulesFor(pack.version)>=3&&SUPPORT_RANKS.slice(1).some((_,i)=>pack.cases.filter(c=>!c.callback&&caseRank(c)===i+1).length<2))fail('Each promoted rank needs at least two opening cases');
- if(pack.version===FAST_CAREER_VERSION&&!careerOpening.flat().every(id=>ids.has(id)&&!ids.get(id).callback))fail('Missing opening career email');
+ if(fullFast(pack.version)&&!openingFor(pack.version).flat().every(id=>ids.has(id)&&!ids.get(id).callback))fail('Missing opening career email');
+ if(isDesk(pack.version)){
+  const flagged=pack.cases.filter(c=>c.id.startsWith('desk-'));
+  if(pack.cases.some(c=>c.direct===true?!!c.referral:typeof c.referral!=='string'||!c.referral.trim()))fail('Missing Exception Desk referral');
+  if(pack.version===DESK_VERSION&&(flagged.filter(c=>!c.callback).length!==18||flagged.filter(c=>c.callback).length!==6||
+   flagged.filter(c=>c.direct).length!==2||pack.cases.some(c=>c.direct&&!c.id.startsWith('desk-'))))fail('Exception Desk bank count mismatch');
+ }
  if(pack.version===PARADE_ENCORE_VERSION&&(!ids.get('parade-sponsor-late')?.callback||
   !ids.get('parade-curtain')?.choices.every(o=>['success','partial','setback','one','twenty'].every(tier=>o.follow?.[tier]?.startsWith('parade-sponsor-')))))fail('Missing sponsored parade thread');
  if(isParade(pack.version)&&(!paradeOpeners.filter(id=>pack.version===PARADE_VERSION||id!=='parade-credit').every(id=>ids.has(id)&&!ids.get(id).callback)||
@@ -164,9 +184,12 @@ export function deal(run){
     continue;
    }
    const index=next.careerEpisode===1?next.pending.findIndex(p=>p.prior?.id==='career-rain-call'&&
-    (next.entries.length===SHIFT_LENGTH-1||next.entries.length>=4&&p.after<=next.clock)):-1;
+    (next.entries.length===SHIFT_LENGTH-1||next.entries.length>=4&&p.after<=next.clock)):
+    next.catalog===DESK_VERSION&&next.entries.length>=4&&next.callbacks<1?
+     next.pending.findIndex(p=>p.id.startsWith('desk-')&&p.after<=next.clock):-1;
    if(index!==-1){
     const [p]=next.pending.splice(index,1);
+    if(next.careerEpisode===2)next.callbacks++;
     next.queue.push({id:p.id,arrived:next.entries.length,prior:p.prior});
     continue;
    }
@@ -198,7 +221,7 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  if(!validRank(rank))throw Error('Unknown support rank');
  const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
  const cases=accessible.filter(c=>!c.training&&!c.callback&&!c.event&&!c.story);
- const careerEpisode=pack.version===FAST_CAREER_VERSION&&mode==='full'?
+ const careerEpisode=fullFast(pack.version)&&mode==='full'?
   carry?.careerEpisode===1?2:rank===0&&(!carry||carry.firstCareer)?1:null:null;
  const openers=new Set(cases.map(c=>c.id));
  const seen=rotatesOpeners(pack.version)?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
@@ -217,13 +240,13 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  }
  let dutyFocus=null;
  if(careerEpisode){
-  pool=[...careerOpening[careerEpisode-1]];
+  pool=[...openingFor(pack.version)[careerEpisode-1]];
   if(careerEpisode===2&&rank>0){
    const rankMails=rank===1?['parade-quiet-lap','resort-anniversary-pie']:cases.filter(c=>caseRank(c)===rank).slice(0,2).map(c=>c.id);
-   pool.splice(2,2,...rankMails);
+   pool.splice(pack.version===DESK_VERSION?3:2,2,...rankMails);
   }
   dutyFocus=careerNames[careerEpisode-1];
- }else if(pack.version===FAST_CAREER_VERSION){
+ }else if(fullFast(pack.version)){
   // Keep unseen mail first and interleave a seeded park/land cluster with the wider resort.
   // Senior shifts cluster around their own rank where eligible and retain the lower desk.
   const byId=new Map(cases.map(c=>[c.id,c]));
@@ -389,7 +412,7 @@ export function decodeSave(raw,pack){
    ['resolution','promises','judgment'].every(k=>[null,0,1,2].includes(e.score[k]))&&[null,...Array.from({length:20},(_,i)=>i+1)].includes(e.face)&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||
   !r.queue.every(q=>ids.has(q.id))||!Array.isArray(r.pool)||!r.pool.every(id=>ids.has(id))||
   !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id)&&Number.isInteger(q.after))||!r.drafts||typeof r.drafts!=='object'||Array.isArray(r.drafts)||!Object.entries(r.drafts).every(([id,d])=>ids.has(id)&&d&&Array.isArray(d.records)&&d.records.every(x=>typeof x==='string'))||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
-  (r.careerEpisode!==undefined&&(pack.version!==FAST_CAREER_VERSION||![1,2].includes(r.careerEpisode)))||
+  (r.careerEpisode!==undefined&&(!fullFast(pack.version)||![1,2].includes(r.careerEpisode)))||
   (r.handoff!=null&&(r.careerEpisode!==2||!['career-next-none','career-next-ballroom','career-next-shuttle','career-next-cancel'].includes(r.handoff.id)))||
   (r.endedEarly!==undefined&&(typeof r.endedEarly!=='boolean'||(r.endedEarly&&(r.mode!=='full'||r.entries.length>=r.limit||r.strikes>=3))))||
   (tracksIntegrity(r.catalog)&&!validIntegrity(r.integrity))||
