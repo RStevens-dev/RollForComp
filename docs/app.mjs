@@ -278,7 +278,7 @@ function renderReview(r){
   (quick&&r.careerEpisode===1&&v.defining?'<p>Someone is going to take your parade reply literally tomorrow.</p>':v.pending?(paradeMode?'<p>The parade handoff wasn’t filed before you clocked out.</p>':'<p>A related message is waiting for a later draw.</p>'):'')+'</section>'+recap+
   '<p><strong>'+r.entries.filter(e=>e.id!=='desk-empty-lane'&&guestResolved(e)).length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
-  (paradeMode?'<p class="muted">Use <strong>Replay shift</strong> to try a different approach, or <a href="./">return to your career</a>.</p>':'<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>')+
+  (paradeMode?'<p class="muted">Use <strong>Replay shift</strong> to try a different approach, or <a href="./exception-desk.html">return to your career</a>.</p>':'<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>')+
   (quick&&promoted?'<p class="muted">'+esc(desk?deskBrief(v.nextRank):careerBrief(v.nextRank))+'</p>':'')+
   (won?'<div class="actions"><button type="button" class="secondary" data-act="share" data-entry="'+esc(won.id)+'">Share a shift moment</button></div>':''));
 }

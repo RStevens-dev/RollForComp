@@ -1,10 +1,18 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RollForComp · Wonderland World</title>
-<meta http-equiv="refresh" content="0; url=./docs/">
+<title>The Weather Is Under Contract</title>
 <link rel="canonical" href="./docs/">
-<h1>RollForComp</h1>
-<p><a href="./docs/">Open the Guest Relations inbox</a></p>
+<script>
+ const route=new URLSearchParams(location.search).get('shift')==='parade'?'exception-desk.html?shift=parade':'';
+ location.replace('./docs/'+route+location.hash);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=./docs/"></noscript>
+</head>
+<body>
+<h1>The Weather Is Under Contract</h1>
+<p><a href="./docs/">Open the effects booth</a></p>
+</body>
 </html>

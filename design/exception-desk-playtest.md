@@ -2,7 +2,7 @@
 
 ## What to send participants
 
-> [Open RollForComp](https://rstevens-dev.github.io/RollForComp/docs/) like someone sent it to you. Play as long as you normally would. If you already have a save, use a private window so you start fresh.
+> [Open The Exception Desk](https://rstevens-dev.github.io/RollForComp/docs/exception-desk.html) like someone sent it to you. Play as long as you normally would. If you already have a save, use a private window so you start fresh.
 
 Send just that prompt and link. Don’t send this guide or explain the job, the dice, or what happens in later shifts.
 
