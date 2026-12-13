@@ -3,30 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#173930">
-<meta name="description" content="One last coaster, one lost bag, and 45 in-game minutes. A fresh park route puzzle every day.">
+<meta name="theme-color" content="#231d34">
+<meta name="description" content="One last coaster and a park that changes around you. A five-minute puzzle from Wonderland World.">
 <title>One Last Ride · Wonderland World</title>
 <link rel="stylesheet" href="./ride/map.css?v=1">
+<link rel="stylesheet" href="./night/night.css?v=1">
 <script>
- if(new URLSearchParams(location.search).get('shift')==='parade')location.replace('./exception-desk.html?shift=parade'+location.hash);
+ const q=new URLSearchParams(location.search);
+ if(q.get('shift')==='parade')location.replace('./exception-desk.html?shift=parade'+location.hash);
+ else if(q.get('day')==='2026-12-13'&&!q.has('edition'))location.replace('./classic-ride.html?day=2026-12-13'+location.hash);
 </script>
 </head>
 <body>
-<header class="marquee"><a href="./" class="brand"><span aria-hidden="true">✦</span> WONDERLAND WORLD</a><span class="dept">EVERAFTER KINGDOM</span><details class="archive"><summary>Other games</summary><div><a href="./weather-booth.html">The Weather Is Under Contract</a><a href="./exception-desk.html">The Exception Desk</a></div></details></header>
+<header class="marquee"><a href="./" class="brand"><span aria-hidden="true">✦</span> WONDERLAND WORLD</a><span class="dept">EVERAFTER KINGDOM</span><details class="archive"><summary>Park menu</summary><div><a id="yesterday" href="./">Yesterday’s ticket</a><a href="./classic-ride.html">Original One Last Ride</a><a href="./weather-booth.html">The Weather Is Under Contract</a><a href="./exception-desk.html">The Exception Desk</a><button id="audio" type="button" aria-pressed="false">Park chime: off</button></div></details></header>
 <main>
  <div class="welcome"><div><p class="kicker">THE DAILY PARK PUZZLE</p><h1>One Last <em>Ride</em></h1></div><div class="datestamp"><span>EVENING TICKET</span><time id="day"></time><a id="today" href="./" hidden>Today’s puzzle →</a></div></div>
+ <div id="feature" class="feature"></div>
  <div class="board">
   <section class="map-card" aria-labelledby="map-title">
-   <div class="map-header"><h2 id="map-title">Tonight’s park map</h2><span>WALK TIMES IN MINUTES</span></div>
-   <div id="map" class="map"><img src="./ride/park.svg" alt="" width="700" height="470"><svg id="lines" viewBox="0 0 700 470" aria-hidden="true"></svg><div id="pins" class="pins"></div></div>
-   <div class="map-foot"><span><i></i> Your route</span><span><i></i> Closed path</span><span>Tap a connected stop to walk.</span></div>
+   <div class="map-header"><h2 id="map-title">Tonight’s park map</h2><span id="mapclock"></span></div>
+   <div id="map" class="map"><img src="./ride/park.svg" alt="" width="700" height="470"><svg id="lines" viewBox="0 0 700 470" aria-hidden="true"></svg><div id="pins" class="pins"></div><div id="scene" class="scene" hidden></div></div>
+   <div class="map-foot"><span><i></i> Your route</span><span><i></i> Closed</span><span id="mapnote">Tap a connected stop to walk.</span></div>
+   <div id="schedule" class="schedule"></div>
   </section>
-  <section id="desk" class="desk" aria-label="Your park visit"></section>
+  <section id="desk" class="desk" aria-label="Your visit"></section>
  </div>
- <div id="announcement" class="sr-only" aria-live="polite"></div>
- <footer><details><summary>Closing-time rules</summary><p>Join a ride queue before the park closes and you can ride, however long the wait. The Churro Cart closes on time. Lost &amp; Found clears its closing queue, then leaves at the posted cutoff. Pickups must finish by then. No new searches after park close. Walking and leaving are always allowed. The clock moves only when you act.</p></details><span>NEW PUZZLE DAILY AT 00:00 UTC · NO DICE</span></footer>
+ <div id="notice-live" class="sr-only" aria-live="polite"></div>
+ <footer><details><summary>Closing-time rules</summary><p>The park clock moves only when you act. A ride honors any entry before 9:00 PM. The churro cart stops serving at park close. On bag nights, Lost &amp; Found has its own cutoff and sends no new searches after park close. If you start across a path before it closes, you can finish crossing. Walking to the exit is always allowed.</p></details><span>NEW TICKET AT 00:00 UTC</span></footer>
  <noscript><p>Enable JavaScript to play the daily puzzle.</p></noscript>
 </main>
-<script type="module" src="./ride/map.mjs?v=2"></script>
+<script type="module" src="./night/night.mjs?v=1"></script>
 </body>
 </html>
