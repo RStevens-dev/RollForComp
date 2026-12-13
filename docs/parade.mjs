@@ -1,4 +1,4 @@
-import {PARADE_VERSION, validateCatalog} from './engine.mjs?v=10';
+import {PARADE_VERSION, PARADE_ENCORE_VERSION, validateCatalog} from './engine.mjs?v=11';
 
 const reply=(id,label,draft,target,evidenceImpact,judgment,success,partial,setback,extra={})=>({
  id,label,detail:draft,draft,target,evidenceImpact,judgment,status:'Resolved',outcomes:{success,partial,setback},...extra
@@ -92,6 +92,92 @@ const cases=[
    'The exit opens and a small crowd applauds the blank screen.', 'The screen goes dark but guests wait another minute for an encore.', 'The screen goes to No Signal. Someone enquires whether the German word “HDMI” is a new parade character.')],{callback:true})
 ];
 
-export function paradeCatalog(base){
- return validateCatalog({...base,version:PARADE_VERSION,cases:[...base.cases,...cases]});
+const sponsorChoices=(keeping,cutting)=>[
+ reply('keep','Give Pretzels one line and a foam crown',
+  'You can sponsor one line at the finale. You don’t get naming rights, and nobody has to put anything in their mouth.',11,3,2,...keeping),
+ reply('cut','Buy peace with the portrait and cut the sponsor line',
+  'We’ll deliver the portrait separately. The finale stays unbranded, including any crowns, kings, and shuttle buses.',9,2,2,...cutting)
+];
+const sponsorCases=[
+ caseFile('sponsor-clean',kingdom,'Crown Square','Mona Kaye · Regal Pretzels','Love the portrait. Can we sponsor the king?',
+  'The neutral portrait looks great. Our chairman says the only thing missing is a “clear association between pretzels and hereditary power.” We can get you a foam crown before the finale.',
+  sponsorChoices(
+   ['Mona accepts one line and sends over a crown with its own little velvet stool.','The crown arrives, but the chairman redlines “one line” to “one verse.” Nothing is signed.','The chairman reads “no naming rights” as a negotiating position and sends a proposed anthem instead.'],
+   ['Mona takes the print. Publicity strikes the pretzel copy from the finale.','Mona accepts the portrait. Her assistant keeps trying to sell the stool a speaking part.','The portrait goes out without a caption, and Mona resends your email with the words BRAND EQUITY highlighted.']),{callback:true}),
+ caseFile('sponsor-hit',kingdom,'Crown Square','Mona Kaye · Regal Pretzels','The curtain photo is going on the pretzel bag',
+  'You got the shot before curtain and kept Pudding out of frame. The chairman now wants everyone in the finale to wave like the person on the bag. It is not remotely clear which person he means.',
+  sponsorChoices(
+   ['Mona confirms one line and sends an edible-looking crown with a NOT FOR EATING tag.','The chairman approves the line but wants a waiver for a new gesture called the Pretzel Salute. Nothing is signed.','Mona sends eighteen poses instead of an approval. The contact sheet looks like martial arts for bakers.'],
+   ['Mona takes exclusive use of the photo. The park keeps its original wave.','The portrait deal is done. The chairs outside the booth somehow acquire the Pretzel Salute instructions.','Mona agrees to leave the finale alone, then adds “in perpetuity” to the rights for any photos of waving.']),{callback:true}),
+ caseFile('sponsor-spill',kingdom,'Crown Square','Mona Kaye · Regal Pretzels','Platinum Pudding would like to thank us for the advertising',
+  'Their name is over our chairman’s head in the curtain photo. He says he’ll accept one clean sponsor line at the finale or a private reshoot. Please do not call it a “snack merger” again.',
+  sponsorChoices(
+   ['Mona signs off on one unmistakably pretzel line. Pudding relinquishes its claim to the throne.','Pudding removes its social post, but Pretzels hasn’t approved the correction in time.','Both sponsors send a thank-you card to the same king. The announcer asks if he needs a coin to flip.'],
+   ['Mona takes the private reshoot. Publicity strikes both sponsors from the finale.','The reshoot is booked. Pudding declines to stop referring to the original as its “historic acquisition.”','The reshoot gets booked under Platinum Pretzel. Two executives arrive and neither brought the right giant check.']),{callback:true}),
+ caseFile('sponsor-late',kingdom,'Crown Square','Mona Kaye · Regal Pretzels','We have a lovely portrait of the closed curtain',
+  'We missed the photo window. The photographer says it’s the sharpest curtain they’ve ever seen. Can we get one line in the finale or a replacement photo with an actual person in it?',
+  sponsorChoices(
+   ['Mona accepts one line and sends a foam crown with louder packaging than the curtain cue.','Mona likes the line, but the chair of Pretzel tells her to “keep the curtain for leverage.”','Their proof reads “This curtain brought to you by Regal Pretzels.” There is still no approved finale line.'],
+   ['Mona books the replacement portrait. The curtain is released from its modeling contract.','The replacement is booked for tomorrow. The photographer insists the curtain gets a credit.','Publicity orders the replacement, but the booked subject says CURTAIN, WITH GUEST.']),{callback:true})
+];
+const sponsorFinal={
+ 'parade-castle':reply('pretzel','Make Gus a visiting pretzel ambassador',
+  'Keep the understudy on the throne. Give Gus the foam crown and announce him as visiting pretzel royalty from the floor.',10,4,2,
+  'The balcony king bows to the floor king. Gus’s operator lifts the foam crown, the announcer reads the approved line, and the audience settles the election by eating pretzels.',
+  'Gus stays in position and the line goes out. Guests still ask which of the two monarchs is the pretzel franchisee.',
+  'The crown is oversized. It goes all the way down over Gus’s eyes. The crowd chants “LET HIM SEE” right over the sponsor line.',{sponsorOnly:true}),
+ 'parade-curb':reply('pretzel','Close the garage cameo with the approved pretzel line',
+  'Point the family to Garage C. The operator can turn Gus away after one last wave. Put the pretzel line on the courtesy photo, not on the shuttle announcements.',10,4,2,
+  'The family gets its photo before Garage C. The caption says Regal Pretzels; the child insists the real sponsor is Parking.',
+  'The photo goes out with the approved line, but the resort gets three requests to reserve the garage cameo.',
+  'Publicity crops the photo so tightly that the souvenir reads “Regal Pretzels presents a hand.”',{sponsorOnly:true}),
+ 'parade-understudy':reply('pretzel','Credit the performer and retire the crown on cue',
+  'Name the understudy in the credit. Let him raise the foam crown once, read the approved pretzel line, and leave guardianship off the page.',10,4,2,
+  'The audience applauds the actual actor. He salutes with the crown and announces that no animatronics changed legal guardians today.',
+  'The handoff is clear until a front-row guest asks whether Pretzels posted bail for Gus.',
+  'The actor reads the prop tag “not for eating” aloud. That, rather than the sponsor line, becomes the line people repeat.',{sponsorOnly:true}),
+ 'parade-screen':reply('pretzel','Give the farewell feed a sponsored last wave',
+  'Clear the exit first. Put the foam crown on the closing slide, read the approved line, and give Gus one last live wave.',10,4,2,
+  'Gus waves, the booth fades, and the sponsor crown survives a full three seconds without acquiring a fan club.',
+  'The approved line plays and the exit clears. The crown stays on the screen long after the scheduled goodbye.',
+  'The booth fades the sponsor slide and leaves Gus’s eyes. Guests start calling the effect Pretzel Vision.',{sponsorOnly:true})
+};
+const rewrites={
+ 'parade-drum':{choices:base=>[
+   base[0],
+   reply('buckets','Keep the child’s seat and turn catering buckets into a drumline',
+    'Seat the child. Ask the band to borrow empty catering buckets for the finale. Send the real drum to Loading 2 for pickup.',11,3,2,
+    'The bucket finale gets such a big cheer that Food & Bev asks for a music credit.', 'The rhythm lands. A bucket with PICKLE CHIPS on it gets its own standing ovation.',
+    'Catering takes the buckets back for a delivery. The last number is performed on two chair backs and a man’s name badge.'),
+   {...base[1],label:'Seat the child. Let the finale end with a dramatic pause.'}]},
+ 'parade-sign':{choices:base=>[
+   base[0],
+   reply('payroll','Recruit a pirate to personally stamp strollers through',
+    'Replace the arrow. Put a pirate greeter at the junction to stamp free viewing passes and show every family the aqua route.',11,3,2,
+    'Every guest reaches parade viewing, with a tiny timesheet approved for “adventure.”',
+    'The pirate clears the hallway, then briefly stamps a grandparent “overtime.”',
+    'Payroll swears the Viewing Pass is a tax document. A captain arrives with a rubber stamp and establishes a new department.'),
+   {...base[1],label:'Leave the bad arrow and counter it with one very persuasive greeter'}]},
+ 'parade-caption':{choices:base=>[
+   base[0],
+   reply('guestcredit','Fix both captions, then give the sinkhole a cameo credit',
+    'Use the approved captions on both clips. Add “The sinkhole appears courtesy of the Land Survey Department” to the bumper only.',12,3,2,
+    'Both clips are captioned correctly, and the sinkhole becomes the park’s first geological talent with a credit.',
+    'The captions are fixed. Marketing puts the fake credit on a quote graphic as if it won an award.',
+    'The joke bumper gets attached to a boring staff training video. Finance asks if the sinkhole can cover a Tuesday shift.'),
+   {...base[1],label:'Pin a correction and hope the comments can outlive the error'}]}
+};
+
+export function paradeCatalog(base,version=PARADE_VERSION){
+ if(version===PARADE_VERSION)return validateCatalog({...base,version,cases:[...base.cases,...cases]});
+ if(version!==PARADE_ENCORE_VERSION)throw Error('Unknown parade edition');
+ const encore=cases.filter(c=>c.id!=='parade-credit').map(c=>{
+  if(c.id==='parade-curtain')return {...c,choices:c.choices.map(o=>({...o,
+   ...(o.id==='blue'?follow('sponsor-hit','sponsor-spill'):follow('sponsor-clean','sponsor-clean'))
+  }))};
+  if(sponsorFinal[c.id])return {...c,choices:[...c.choices,sponsorFinal[c.id]]};
+  if(rewrites[c.id])return {...c,choices:rewrites[c.id].choices(c.choices)};
+  return c;
+ });
+ return validateCatalog({...base,version,cases:[...base.cases,...encore,...sponsorCases]});
 }

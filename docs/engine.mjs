@@ -11,10 +11,22 @@ export const OPEN_TRAINING_VERSION='wonderland-training-v6';
 export const INSTINCT_VERSION='wonderland-v7';
 export const INSTINCT_TRAINING_VERSION='wonderland-training-v7';
 export const PARADE_VERSION='wonderland-parade-v1';
+export const PARADE_ENCORE_VERSION='wonderland-parade-v2';
+export const isParade=version=>version===PARADE_VERSION||version===PARADE_ENCORE_VERSION;
+const paradeIsFinal=id=>['parade-castle','parade-curb','parade-understudy','parade-screen'].includes(id);
+export function paradeSponsorBeat(run){
+ if(run?.catalog!==PARADE_ENCORE_VERSION)return null;
+ const sent=run.entries.find(e=>e.id.startsWith('parade-sponsor-'));
+ if(!sent)return null;
+ if(sent.status!=='Resolved')return {end:'The sponsor desk is still arguing over the photo. The announcer received two different thank-you cards.',live:false};
+ if(sent.choiceId==='keep')return {end:'Regal Pretzels has sent a foam crown and one approved sponsor line. The crown is clearly labeled NOT FOR EATING.',live:true};
+ return {end:'Publicity pulled the sponsor name from the finale. The announcer’s cue card just says THANK EVERYONE EQUALLY.',live:false};
+}
+
 const paradeOpeners=['gus','curtain','crown','drum','sign','hood','caption','ferry','credit'].map(id=>'parade-'+id);
-const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||version===PARADE_VERSION;
+const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||isParade(version);
 const openMail=version=>hiddenEvidence(version)||version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
-const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||version===PARADE_VERSION;
+const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||isParade(version);
 const rotatesOpeners=version=>version==='wonderland-v4'||tracksIntegrity(version);
 const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
  Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
@@ -41,7 +53,7 @@ export function validateCatalog(pack){
    if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(rotatesOpeners(pack.version)&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
    if(o.evidenceImpact!==undefined&&(!Number.isInteger(o.evidenceImpact)||!o.evidenceImpact||Math.abs(o.evidenceImpact)>4))fail('Invalid evidence impact: '+c.id);
-   if(o.uncheckedTarget!==undefined&&(pack.version!==PARADE_VERSION||!Number.isInteger(o.uncheckedTarget)||o.uncheckedTarget<2||o.uncheckedTarget>20||o.target===null))fail('Invalid unchecked target: '+c.id);
+   if(o.uncheckedTarget!==undefined&&(!isParade(pack.version)||!Number.isInteger(o.uncheckedTarget)||o.uncheckedTarget<2||o.uncheckedTarget>20||o.target===null))fail('Invalid unchecked target: '+c.id);
    if(o.filedFollow&&o.filedFollow!==o.follow?.success)fail('Invalid filed follow-up: '+c.id);
    if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
    if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
@@ -67,7 +79,9 @@ export function validateCatalog(pack){
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
  if(rulesFor(pack.version)>=3&&SUPPORT_RANKS.slice(1).some((_,i)=>pack.cases.filter(c=>!c.callback&&caseRank(c)===i+1).length<2))fail('Each promoted rank needs at least two opening cases');
- if(pack.version===PARADE_VERSION&&(!paradeOpeners.every(id=>ids.has(id)&&!ids.get(id).callback)||
+ if(pack.version===PARADE_ENCORE_VERSION&&(!ids.get('parade-sponsor-late')?.callback||
+  !ids.get('parade-curtain')?.choices.every(o=>['success','partial','setback','one','twenty'].every(tier=>o.follow?.[tier]?.startsWith('parade-sponsor-')))))fail('Missing sponsored parade thread');
+ if(isParade(pack.version)&&(!paradeOpeners.filter(id=>pack.version===PARADE_VERSION||id!=='parade-credit').every(id=>ids.has(id)&&!ids.get(id).callback)||
   !ids.get(paradeOpeners[0]).choices.every(o=>['success','partial','setback','one','twenty'].every(tier=>o.follow?.[tier]?.startsWith('parade-')))))fail('Missing scripted parade thread');
  return pack;
 }
@@ -90,7 +104,8 @@ export function allowed(run,c,o){
  const expired=!!(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline);
  // The parade puts its clues in the email. Only the explicit rush reply
  // uses the unchecked risk rules; there is nothing to open or collect.
- if(run.catalog===PARADE_VERSION){
+ if(isParade(run.catalog)){
+  if(o.sponsorOnly&&(!paradeIsFinal(c.id)||!paradeSponsorBeat(run)?.live))return {ok:false,reason:'There’s no sponsor placement on the finale.'};
   const offScript=o.uncheckedTarget!==undefined;
   return {ok:true,expired,checked:!offScript,unchecked:offScript,missing:[]};
  }
@@ -110,13 +125,19 @@ export function deal(run){
  const next={...run,pending:run.pending.slice(),pool:run.pool.slice(),queue:run.queue.slice()};
  while(!next.queue.some(q=>q.id===EARLY_EXIT_EMAIL)&&next.queue.length<(run.mode==='training'?1:WINDOW)&&next.entries.length+next.queue.length<next.limit){
   const slot=next.entries.length+next.queue.length;
-  if(next.catalog===PARADE_VERSION){
+  if(isParade(next.catalog)){
    const final=slot===SHIFT_LENGTH-1;
    // The parade finale is the reply to your transfer email, not a random draw.
    // Keep it covered until the other nine mails have been filed.
    if(final&&next.entries.length!==SHIFT_LENGTH-1)break;
-   const report=final?next.pending.shift():null;
-   const id=final?report?.id:next.pool.shift();
+   const encore=next.catalog===PARADE_ENCORE_VERSION;
+   let report;
+   if(encore){
+    const index=next.pending.findIndex(p=>final?p.prior.id==='parade-gus':
+     p.prior.id==='parade-curtain'&&(next.entries.length===SHIFT_LENGTH-2||next.entries.length>=4&&p.after<=next.clock));
+    if(index!==-1)[report]=next.pending.splice(index,1);
+   }else if(final)report=next.pending.shift();
+   const id=report?.id??(!final?next.pool.shift():null);
    if(!id)break;
    next.queue.push({id,arrived:next.entries.length,...(report?{prior:report.prior}:{})});
    continue;
@@ -140,7 +161,7 @@ export function deal(run){
 }
 export function newRun(pack,seed,mode='full',carry=null,rank=0){
  const rules=rulesFor(pack.version);
- if(pack.version===PARADE_VERSION){mode='full';carry=null;rank=0;}
+ if(isParade(pack.version)){mode='full';carry=null;rank=0;}
  if(rules<3||mode==='training')rank=0;
  if(!validRank(rank))throw Error('Unknown support rank');
  const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
@@ -149,8 +170,8 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  const seen=rotatesOpeners(pack.version)?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
  const recency=new Map(seen.map((id,i)=>[id,i]));
  let pool=mode==='training'?[accessible.find(c=>c.training).id]:cases.map(c=>c.id).sort((a,b)=>(recency.get(a)??-1)-(recency.get(b)??-1)||hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
- if(pack.version===PARADE_VERSION)pool=[...paradeOpeners];
- if(pack.version!==PARADE_VERSION&&mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
+ if(isParade(pack.version))pool=paradeOpeners.filter(id=>pack.version!==PARADE_ENCORE_VERSION||id!=='parade-credit');
+ if(!isParade(pack.version)&&mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
   const lead=['duke','animatronic-transfer','badge'].filter(id=>pool.includes(id));
   pool=[...lead,...pool.filter(id=>!lead.includes(id))];
  }
@@ -226,9 +247,13 @@ export function resolve(pack,run,id,{testFace}={}){
  const status=refund==='full'||!expired&&(normalized==='success'||safeguarded)?(refund==='full'?'Resolved':refund==='deny'?'Still open':o.status):
   normalized==='partial'?'Partial':'Still open';
  const authored=o.outcomes[tier]??o.outcomes[normalized];
- const line=expired?'Your reply was sent, but the window had already closed. The resort couldn’t honor that offer.':
+ let line=expired?'Your reply was sent, but the window had already closed. The resort couldn’t honor that offer.':
   authored??(uncheckedMiss&&safeguarded?'The reply was sent and routed for verification. The unverified claim wasn’t accepted.':
    uncheckedMiss?'Your reply went out before the records were checked. The guest is still waiting for a workable answer.':o.outcomes.success);
+ if(paradeIsFinal(id)&&!o.sponsorOnly){
+  const sponsor=paradeSponsorBeat(run);
+  if(sponsor)line+=' '+(sponsor.live?'The approved sponsor line went to the announcer. One usher is still trying to work out who gets the foam crown.':sponsor.end);
+ }
  const remedy=o.includesRemedy?'':c.remedy?.text??'';
  const reply=replyFor(c,o,d);
  const solo=face+evidenceBonus>=target?'success':face+evidenceBonus>=target-2?'partial':'setback';
@@ -236,10 +261,10 @@ export function resolve(pack,run,id,{testFace}={}){
  const judgment=run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2);
  const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,
   ...(openMail(run.catalog)?{unchecked,uncheckedReward,warnings,...(hiddenEvidence(run.catalog)?{}:{evidenceBonus})}:{}),
-  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?(run.catalog===PARADE_VERSION?'The rush to get the photo before curtain left the sponsor’s concern unresolved.':'The reply went out without checking the records and came back unresolved.'):o.reason??'',
+  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?(isParade(run.catalog)?'The rush to get the photo before curtain left the sponsor’s concern unresolved.':'The reply went out without checking the records and came back unresolved.'):o.reason??'',
   prior:run.queue.find(q=>q.id===id)?.prior??null,
   score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:uncheckedMiss||expired?0:judgment}};
- const pending=run.pending.slice(),follow=expired?null:o.filedFollow??(unchecked&&o.target===null?o.follow?.success:undefined)??o.follow?.[tier]??o.follow?.[normalized];
+ const pending=run.pending.slice(),follow=expired?(run.catalog===PARADE_ENCORE_VERSION&&id==='parade-curtain'?'parade-sponsor-late':null):o.filedFollow??(unchecked&&o.target===null?o.follow?.success:undefined)??o.follow?.[tier]??o.follow?.[normalized];
  const integrity=run.integrity&&refund&&refund!=='full'?{
   soul:Math.min(1000000000,run.integrity.soul+(refund==='deny'?2:1)),
   retained:Math.min(2000000000,run.integrity.retained+(normalized==='success'?(refund==='deny'?4:1):0))
@@ -260,7 +285,7 @@ export function review(run){
  const rank=run.rules>=3?run.rank:0;
  const passed=ratio>=.75&&sums.judgment[0]>=.75*sums.judgment[1];
  const grade=run.endedEarly?'Clocked out early':run.strikes>=3?'Shift ended early':passed?(rank?'Strong shift':'Probation passed'):ratio>=.55?(rank?'Keep practicing':'Probation extended'):'More shadowing needed';
- const nextRank=run.catalog===PARADE_VERSION?rank:run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
+ const nextRank=isParade(run.catalog)?rank:run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
  const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
  const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
  const win=run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
@@ -277,7 +302,7 @@ export function decodeSave(raw,pack){
  if(s.screen==='welcome'&&s.run===null)return s;
  const r=s.run,rules=rulesFor(pack.version);
  const rank=rules>=3?r?.rank:0;
- const ids=new Set(pack.cases.filter(c=>caseRank(c)<=rank&&(pack.version!==PARADE_VERSION||c.id.startsWith('parade-'))).map(c=>c.id));
+ const ids=new Set(pack.cases.filter(c=>caseRank(c)<=rank&&(!isParade(pack.version)||c.id.startsWith('parade-'))).map(c=>c.id));
  if(!r||!validRank(rank)||(r.mode==='training'&&rank!==0)||r.rules!==rules||r.catalog!==pack.version||!['training','full'].includes(r.mode)||typeof r.seed!=='string'||
   r.limit!==(r.mode==='training'?1:SHIFT_LENGTH)||!Array.isArray(r.entries)||r.entries.length>r.limit||
   !r.entries.every(e=>ids.has(e.id)&&typeof e.line==='string'&&typeof e.choice==='string'&&typeof e.subject==='string'&&e.score&&

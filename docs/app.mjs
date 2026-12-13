@@ -1,13 +1,13 @@
-import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=10';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=10';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=10';
+import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,PARADE_ENCORE_VERSION,isParade,paradeSponsorBeat,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=11';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=11';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=11';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
 const paradeMode=new URLSearchParams(location.search).get('shift')==='parade';
 const SAVE_KEY=paradeMode?'rollforcomp.parade.v1':CAREER_SAVE_KEY;
 const currentCatalog=INSTINCT_VERSION,careerVersion='wonderland-v3',packs=new Map();
-const saveCatalog=version=>(version===PARADE_VERSION)===paradeMode;
+const saveCatalog=version=>isParade(version)===paradeMode;
 const fetchCatalog=async version=>{
  const response=await fetch('./catalog/'+version+'.json');
  if(!response.ok)throw Error('Couldn’t load the case catalog.');
@@ -16,12 +16,12 @@ const fetchCatalog=async version=>{
  return value;
 };
 const loadPack=async version=>{
- if(![PARADE_VERSION,'wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
+ if(![PARADE_VERSION,PARADE_ENCORE_VERSION,'wonderland-v1','wonderland-v2',careerVersion,MAIL_BANK_VERSION,RISK_CATALOG_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_TRAINING_VERSION,currentCatalog].includes(version))throw Error('This save needs its original catalog.');
  if(!packs.has(version)){
   const request=(async()=>{
-   if(version===PARADE_VERSION){
-    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=10')]);
-    return chapter.paradeCatalog(base);
+   if(isParade(version)){
+    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=11')]);
+    return chapter.paradeCatalog(base,version);
    }
    if(version===currentCatalog||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
    if(version===INSTINCT_TRAINING_VERSION||version===OPEN_TRAINING_VERSION)return validateCatalog({...await loadPack(careerVersion),version});
@@ -58,12 +58,12 @@ const setNotice=message=>{$('#notice').textContent=message;};
 const restore=async()=>{
  let raw;
  try{raw=localStorage.getItem(SAVE_KEY);lastRaw=raw;}catch{storageUnavailable=true;recoveryMessage='This browser won’t save progress. The game still runs until you close or reload this tab.';}
- let version=paradeMode?PARADE_VERSION:careerVersion;
+ let version=paradeMode?PARADE_ENCORE_VERSION:careerVersion;
  if(raw)try{version=JSON.parse(raw)?.run?.catalog??version;}catch{}
  try{usePack(await loadPack(version));}
  catch{
   if(!raw||version===currentCatalog){message.innerHTML='<article><h1>Inbox unavailable</h1><p>The case catalog couldn’t load. Reload to try again.</p></article>';return;}
-  try{usePack(await loadPack(paradeMode?PARADE_VERSION:careerVersion));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
+  try{usePack(await loadPack(paradeMode?PARADE_ENCORE_VERSION:careerVersion));}catch{message.innerHTML='<h1>Inbox unavailable</h1>';return;}
  }
  if(raw){
   try{if(!saveCatalog(version))throw Error('Different save slot');state=decodeSave(raw,pack);}
@@ -188,6 +188,8 @@ function renderCase(c,r,e=null){
  const evidenceHtml=paradeMode?'':'<section class="evidence" aria-label="Trusted resort records"><h2>Resort records</h2>'+c.records.map(rec=>'<details data-record="'+esc(rec.id)+'" '+(d.records.includes(rec.id)?'open':'')+'><summary>'+esc(rec.label)+'</summary><p>'+esc(rec.text)+'</p></details>').join('')+'</section>';
  let content='<div class="from">From: '+esc(c.sender)+'<br>To: Guest Relations</div><div class="mailbody"><p>'+esc(c.body)+'</p>'+(c.blocked?'<p class="blocked">[Blocked by security policy]</p>':'')+'</div>';
  const prior=q?.prior??e?.prior;
+ const sponsor=prior?.id==='parade-gus'?paradeSponsorBeat(r):null;
+ if(sponsor&&!e)content+='<p class="awaiting"><strong>From Publicity:</strong> '+esc(sponsor.end)+'</p>';
  if(prior)content+='<p class="awaiting"><strong>Earlier reply:</strong> '+esc(prior.reply?'“'+prior.reply+'”':prior.choice)+' · '+esc(prior.subject)+'</p>';
  if(e){
   const award=(e.bonusAwarded?'<p class="bonus-note"><strong>Finance bonus earned.</strong> On an unrelated note, June would like a word.</p>':'')+
@@ -219,7 +221,7 @@ function renderCase(c,r,e=null){
   if(deadline!==null)content+='<p class="awaiting">'+(deadline?esc(c.deadlineLabel??'The window closes')+' after '+deadline+(deadline===1?' more reply.':' more replies.'):esc(c.expired??'The time-sensitive options have expired. You can still handle the case.'))+'</p>';
   if(c.kind==='escalation')content+='<p class="awaiting">Escalation required. This case does not use dice.</p>';
   if(c.training&&c.blocked)content+='<p class="muted image-help">The resort blocks image previews. This notice doesn’t tell you whether the claim is true.</p>';
-  content+=evidenceHtml+'<section class="composer" aria-labelledby="reply-title"><h2 id="reply-title">Choose your reply</h2><div role="group" aria-labelledby="reply-title">'+c.choices.map(choice=>{
+  content+=evidenceHtml+'<section class="composer" aria-labelledby="reply-title"><h2 id="reply-title">Choose your reply</h2><div role="group" aria-labelledby="reply-title">'+c.choices.filter(choice=>!choice.sponsorOnly||sponsor?.live).map(choice=>{
    const a=allowed(r,c,choice),expired=!!a.expired&&!a.ok;
    return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong>'+(choice.detail&&!paradeMode?'<small>'+esc(choice.detail)+'</small>':'')+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
   }).join('')+'</div>'+composerPreview+evidenceNote+'<div class="actions">'+(canRoll&&!valid.unchecked?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(valid.unchecked?(paradeMode?'You’re making this call without June.':'June cannot help on an unchecked roll.'):o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(canRoll?die(null)+rollLabel:'File reply')+'</button></div></section>';
@@ -234,7 +236,7 @@ function renderReview(r){
  const v=review(r),won=v.win,miss=v.miss;
  const open=v.unresolved.at(-1),promoted=v.nextRank>v.rank,demoted=v.nextRank<v.rank;
  const rank=SUPPORT_RANKS[v.rank],nextRank=SUPPORT_RANKS[v.nextRank];
- const commitments=paradeMode?r.entries.filter(e=>['parade-gus','parade-curtain','parade-crown'].includes(e.id)):[];
+ const commitments=paradeMode?r.entries.filter(e=>['parade-gus','parade-curtain','parade-crown'].includes(e.id)||e.id.startsWith('parade-sponsor-')):[];
  const recap=commitments.length?'<section class="review commitments"><h2>What you put in writing</h2>'+commitments.map(e=>'<div><strong>'+esc(e.subject)+'</strong><blockquote>'+esc(e.reply)+'</blockquote><p>'+esc(e.line)+'</p></div>').join('')+'</section>':'';
  const rankLine=paradeMode?'<p class="muted">Special assignment. Your career and unlocks are unchanged.</p>':promoted?'<p class="promotion"><strong>Promoted to '+nextRank+'.</strong> Your next shift adds '+nextRank+' cases alongside the earlier queues.</p>':
   demoted?'<p class="promotion"><strong>Moved to '+nextRank+'.</strong> You can earn your former rank back on a strong shift.</p>':
@@ -279,7 +281,7 @@ async function start(mode){
  const rank=old?.mode==='full'?review(old).nextRank:0;
  const carry=carryFrom(old);
  try{
-  const nextPack=await loadPack(paradeMode?PARADE_VERSION:mode==='training'?INSTINCT_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
+  const nextPack=await loadPack(paradeMode?PARADE_ENCORE_VERSION:mode==='training'?INSTINCT_TRAINING_VERSION:currentCatalog);if(!canWrite())return;
   usePack(nextPack);state={schema:1,screen:'run',run:newRun(pack,seed(),mode,carry,rank),selected:null,folder:'inbox',pane:'mail'};
   pick(state.run.queue[0]?.id);
   if(mode==='training')void loadPack(currentCatalog).catch(()=>{});
@@ -317,7 +319,7 @@ $('#import-file').addEventListener('change',async e=>{
  try{
   if(file.size>1_000_000)throw Error('This file is too large to be a saved shift.');
   const raw=await file.text(),candidate=JSON.parse(raw);
-  const version=candidate.run?.catalog??(paradeMode?PARADE_VERSION:careerVersion);
+  const version=candidate.run?.catalog??(paradeMode?PARADE_ENCORE_VERSION:careerVersion);
   if(!saveCatalog(version))throw Error('Import this save from its matching inbox: the career and the parade are separate.');
   const nextPack=await loadPack(version);
   const restored=decodeSave(raw,nextPack);

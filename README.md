@@ -58,4 +58,4 @@ The Send button never requires a record check. Checking the records lets you see
 
 ### Play The Wrong Parade
 
-Open **Help and settings → Play The Wrong Parade**, or visit [the assignment directly](https://rstevens-dev.github.io/RollForComp/docs/?shift=parade). It’s a separate ten-email shift about two parks trying to put one animatronic king on the right stage. Every clue is in the email itself, with no records to open. The last email follows from what you actually sent about the transfer. Replay it to try a different reply; the career save, rank, and dice aren’t affected.
+Open **Help and settings → Play The Wrong Parade**, or visit [the assignment directly](https://rstevens-dev.github.io/RollForComp/docs/?shift=parade). It’s a separate ten-email shift about two parks trying to put one animatronic king on the right stage. Every clue is in the email itself, with no records to open. The sponsor writes back about your photo call mid-shift, and the final email picks up both that thread and what you wrote about Gus. Replay it to try a different reply; the career save, rank, and dice aren’t affected.
