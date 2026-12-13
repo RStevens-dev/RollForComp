@@ -1,6 +1,6 @@
-import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=9';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=9';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=9';
+import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=10';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=10';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=10';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
@@ -20,7 +20,7 @@ const loadPack=async version=>{
  if(!packs.has(version)){
   const request=(async()=>{
    if(version===PARADE_VERSION){
-    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=9')]);
+    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=10')]);
     return chapter.paradeCatalog(base);
    }
    if(version===currentCatalog||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
@@ -139,7 +139,8 @@ function render(){
  const r=state.run, endedRank=r?.endedEarly?review(r).nextRank:r?.rank??0;
  $('#support-rank').textContent=saveBlocked||foreignSave?'':paradeMode?'Special assignment':SUPPORT_RANKS[endedRank];
  shell.dataset.pane=state.pane==='list'?'list':'mail';
- $('#search').disabled=!state.run||saveBlocked||foreignSave;
+ $('#search').hidden=paradeMode;
+ $('#search').disabled=paradeMode||!state.run||saveBlocked||foreignSave;
  const complete=!!state.run&&finished(state.run)&&!saveBlocked&&!foreignSave, reviewButton=$('#performance-review');
  const reviewLabel=state.run?.mode==='training'?'Training recap':'Performance review';
  const newReview=complete&&!state.reviewSeen&&state.folder!=='review';
@@ -160,7 +161,7 @@ function render(){
   message.innerHTML=layout('Your saved game needs attention','', '<p>'+esc(recoveryMessage)+'</p><div class="actions">'+btn('Export saved data','export')+btn('Import a save','import')+btn('Start over','reset','primary')+'</div>');return;
  }
  if(!state.run&&paradeMode){
-  message.innerHTML=layout(paradeWelcome.subject,tag(paradeWelcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p><strong>Special assignment · 10 emails</strong></p><p>EverAfter’s finale needs a king. Backlot has one with a freight cart and an operator at lunch. Both parks have already told the sponsor the problem is solved.</p><p>Work the inbox in any order. Records are optional, replies move the clock, and whoever actually turns up at the parade will be your problem.</p><p>This assignment saves separately. It won’t change your career, rank, or unlocked dice.</p></div><div class="actions">'+btn('Open the parade inbox','training','primary')+'</div>');
+  message.innerHTML=layout(paradeWelcome.subject,tag(paradeWelcome),'<div class="from">From: June Alvarez · Guest Relations Lead<br>To: You</div><div class="mailbody"><p><strong>Special assignment · 10 emails</strong></p><p>EverAfter’s finale needs a king. Backlot has one with a freight cart and an operator at lunch. Both parks have already told the sponsor the problem is solved.</p><p>Open any email, pick a reply, and roll. Replies move the clock, and whoever turns up at the parade will be your problem.</p><p>This assignment saves separately. It won’t change your career, rank, or unlocked dice.</p></div><div class="actions">'+btn('Open the parade inbox','training','primary')+'</div>');
   return;
  }
  if(!state.run){
@@ -184,7 +185,7 @@ function render(){
 function renderCase(c,r,e=null){
  const d=draftFor(r,c.id),q=r.queue.find(x=>x.id===c.id),o=choiceFor(c,d.choice),valid=allowed(r,c,o);
  const deadline=q&&c.deadline?Math.max(0,q.arrived+c.deadline-r.entries.length):null;
- const evidenceHtml='<section class="evidence" aria-label="Trusted resort records"><h2>Resort records</h2>'+c.records.map(rec=>'<details data-record="'+esc(rec.id)+'" '+(d.records.includes(rec.id)?'open':'')+'><summary>'+esc(rec.label)+'</summary><p>'+esc(rec.text)+'</p></details>').join('')+'</section>';
+ const evidenceHtml=paradeMode?'':'<section class="evidence" aria-label="Trusted resort records"><h2>Resort records</h2>'+c.records.map(rec=>'<details data-record="'+esc(rec.id)+'" '+(d.records.includes(rec.id)?'open':'')+'><summary>'+esc(rec.label)+'</summary><p>'+esc(rec.text)+'</p></details>').join('')+'</section>';
  let content='<div class="from">From: '+esc(c.sender)+'<br>To: Guest Relations</div><div class="mailbody"><p>'+esc(c.body)+'</p>'+(c.blocked?'<p class="blocked">[Blocked by security policy]</p>':'')+'</div>';
  const prior=q?.prior??e?.prior;
  if(prior)content+='<p class="awaiting"><strong>Earlier reply:</strong> '+esc(prior.reply?'“'+prior.reply+'”':prior.choice)+' · '+esc(prior.subject)+'</p>';
@@ -193,12 +194,12 @@ function renderCase(c,r,e=null){
    (e.unlockFinish?'<p class="bonus-note"><strong>New dice finish: The Clawback.</strong> Something is scratching inside the box. Equip it in Help and settings.</p>':'');
   const evidenceResult=e.unchecked?
    '<p class="muted">'+(e.uncheckedReward?'June saw the reply land. She’ll take another call from you this shift.':
-    'June saw the unchecked reply come back. She’s making a note in your file.')+'</p>':'';
+    paradeMode&&e.choiceId==='blue'?'June saw the rush reply come back. She’s making a note in your file.':'June saw the unchecked reply come back. She’s making a note in your file.')+'</p>':'';
   const roll=e.face===null?(e.status==='Handed off'?'Filed and assigned':'Filed without a roll'):'Rolled '+e.face+(e.assisted?' · June helped':'');
   const guidance=r.mode==='training'&&e.face!==null?(e.face===1?'A natural 1 causes a setback even with help.':e.face===20?'A natural 20 succeeds on its own.':e.assistImpact?'June’s help improved what you were able to deliver.':e.assisted?'June helped, but it didn’t change this outcome.':'The die decided whether the park could deliver your reply.'):'';
   const next=r.queue[0]&&!finished(r)?'<button type="button" class="primary" data-case="'+esc(r.queue[0].id)+'">Open next email</button>':'';
   const filed='<section class="sent-reply" aria-label="Reply sent"><h2>Reply sent</h2><p>'+esc(e.reply??e.choice)+'</p></section>'+evidenceHtml;
-  const outcome='<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+(e.unchecked?' · Unchecked':'')+'</p><h2 id="filed" tabindex="-1">'+esc(e.status)+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+evidenceResult+award+'</section>';
+  const outcome='<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+(e.unchecked?(paradeMode&&e.choiceId==='blue'?' · Off script':' · Unchecked'):'')+'</p><h2 id="filed" tabindex="-1">'+esc(e.status)+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+evidenceResult+award+'</section>';
   const inInbox=state.folder==='inbox';
   const actions=(inInbox?next:'')+(r.mode==='full'?btn('Share this result','share'):'');
   content=inInbox
@@ -210,18 +211,18 @@ function renderCase(c,r,e=null){
   const preview=o?'<span class="muted">To '+esc(c.sender)+'</span><p>'+esc(replyFor(c,o,d))+'</p>'+
    (o.riskNote?'<p class="muted">'+esc(o.riskNote)+'</p>':'')+
    (o.clueDraft&&d.records.includes(o.clueDraft.record)?'<span class="clue-update">Updated after checking resort records</span>':''):'';
-  const composerPreview=!o?'':paradeMode?'<details class="reply-preview compact-draft" '+(matchMedia('(max-width:760px)').matches?'':'open')+'><summary>Preview the exact reply</summary>'+preview+'</details>':'<div class="reply-preview">'+preview+'</div>';
+  const composerPreview=!o?'':paradeMode?'<details class="reply-preview compact-draft"><summary>Preview the exact reply</summary>'+preview+'</details>':'<div class="reply-preview">'+preview+'</div>';
   const rollLabel=o?.refundAction==='full'?'Pay refund &amp; roll for review':o?.refundAction==='short'?'Pay minus tax &amp; roll':
-   o?.refundAction==='deny'?'Deny refund &amp; roll':o?.closeCheck?'Send reply &amp; roll follow-through':valid.unchecked?'Roll &amp; send unchecked':'Roll d20 &amp; send';
-  const evidenceNote=!o?'':valid.expired?'<p class="awaiting">This offer has expired. You can send it, but the resort cannot deliver it.'+(valid.unchecked?' The draft is also unchecked.':'')+'</p>':
-   valid.unchecked?'<p class="awaiting"><strong>Unchecked reply.</strong> You haven’t read all the records behind this draft.</p>':'';
+   o?.refundAction==='deny'?'Deny refund &amp; roll':o?.closeCheck?'Send reply &amp; roll follow-through':valid.unchecked?(paradeMode?'Roll &amp; send':'Roll &amp; send unchecked'):'Roll d20 &amp; send';
+  const evidenceNote=!o?'':valid.expired?'<p class="awaiting">This offer has expired. You can send it, but the resort cannot deliver it.'+(valid.unchecked&&!paradeMode?' The draft is also unchecked.':'')+'</p>':
+   valid.unchecked?(paradeMode?'':'<p class="awaiting"><strong>Unchecked reply.</strong> You haven’t read all the records behind this draft.</p>'):'';
   if(deadline!==null)content+='<p class="awaiting">'+(deadline?esc(c.deadlineLabel??'The window closes')+' after '+deadline+(deadline===1?' more reply.':' more replies.'):esc(c.expired??'The time-sensitive options have expired. You can still handle the case.'))+'</p>';
   if(c.kind==='escalation')content+='<p class="awaiting">Escalation required. This case does not use dice.</p>';
   if(c.training&&c.blocked)content+='<p class="muted image-help">The resort blocks image previews. This notice doesn’t tell you whether the claim is true.</p>';
   content+=evidenceHtml+'<section class="composer" aria-labelledby="reply-title"><h2 id="reply-title">Choose your reply</h2><div role="group" aria-labelledby="reply-title">'+c.choices.map(choice=>{
    const a=allowed(r,c,choice),expired=!!a.expired&&!a.ok;
-   return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong>'+(choice.detail?'<small>'+esc(choice.detail)+'</small>':'')+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
-  }).join('')+'</div>'+composerPreview+evidenceNote+'<div class="actions">'+(canRoll&&!valid.unchecked?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(valid.unchecked?'June cannot help on an unchecked roll.':o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(canRoll?die(null)+rollLabel:'File reply')+'</button></div></section>';
+   return '<label class="option"><input type="radio" name="choice" value="'+esc(choice.id)+'" '+(d.choice===choice.id?'checked':'')+' '+(expired?'disabled':'')+'><span><strong>'+esc(choice.label)+'</strong>'+(choice.detail&&!paradeMode?'<small>'+esc(choice.detail)+'</small>':'')+(!a.ok?'<em>'+esc(a.reason)+'</em>':'')+'</span></label>';
+  }).join('')+'</div>'+composerPreview+evidenceNote+'<div class="actions">'+(canRoll&&!valid.unchecked?'<label class="action-help"><input id="assist" type="checkbox" '+(d.assist&&r.calls>0?'checked':'')+' '+(r.calls<1?'disabled':'')+'> Ask June for help ('+r.calls+' left)</label>'+(d.assist&&r.calls>0&&c.lead?'<p class="lead-tip">June: '+esc(c.lead)+'</p>':''):'<span class="action-help">'+(valid.unchecked?(paradeMode?'You’re making this call without June.':'June cannot help on an unchecked roll.'):o?'No roll required.':'Select a reply to continue.')+'</span>')+'<button type="button" class="primary" data-act="file" '+(!valid.ok?'disabled':'')+'>'+(canRoll?die(null)+rollLabel:'File reply')+'</button></div></section>';
  }
  const warning=r.mode==='full'&&r.strikes?'<div class="warning" role="status"><span class="strikes" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<r.strikes?'filled':'')+'"></i>').join('')+'</span><strong>Warning '+r.strikes+' of 3.</strong> A natural 20 clears them.</div>':'';
  message.innerHTML=layout(c.subject,warning+'<div class="topline">'+tag(c)+rankTag(c)+'<span class="muted">'+esc(c.land)+(c.training?' · Training':'')+'</span></div>',content);
@@ -404,6 +405,7 @@ message.addEventListener('toggle',e=>{
 if(paradeMode){
  document.title='The Wrong Parade · RollForComp';
  document.documentElement.dataset.parade='true';
+ $('.prefs-copy').textContent='Pick a reply, roll, and see what happens. Filing moves the clock. The parade saves separately from your regular career.';
  $('#parade-link').href='./';$('#parade-link').textContent='Return to career inbox';
 }
 restore();

@@ -88,6 +88,12 @@ export function allowed(run,c,o){
  const item=run.queue.find(q=>q.id===c.id);
  if(!item||!o||(run.rules>=3&&caseRank(c)>run.rank))return {ok:false,reason:'This case is not available.'};
  const expired=!!(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline);
+ // The parade puts its clues in the email. Only the explicit rush reply
+ // uses the unchecked risk rules; there is nothing to open or collect.
+ if(run.catalog===PARADE_VERSION){
+  const offScript=o.uncheckedTarget!==undefined;
+  return {ok:true,expired,checked:!offScript,unchecked:offScript,missing:[]};
+ }
  const d=draftFor(run,c.id);
  if(openMail(run.catalog)){
   const relevant=o.requires?.length?o.requires:c.records.slice(0,1).map(x=>x.id);
@@ -230,7 +236,7 @@ export function resolve(pack,run,id,{testFace}={}){
  const judgment=run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2);
  const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,
   ...(openMail(run.catalog)?{unchecked,uncheckedReward,warnings,...(hiddenEvidence(run.catalog)?{}:{evidenceBonus})}:{}),
-  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?'The reply went out without checking the records and came back unresolved.':o.reason??'',
+  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?(run.catalog===PARADE_VERSION?'The rush to get the photo before curtain left the sponsor’s concern unresolved.':'The reply went out without checking the records and came back unresolved.'):o.reason??'',
   prior:run.queue.find(q=>q.id===id)?.prior??null,
   score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:uncheckedMiss||expired?0:judgment}};
  const pending=run.pending.slice(),follow=expired?null:o.filedFollow??(unchecked&&o.target===null?o.follow?.success:undefined)??o.follow?.[tier]??o.follow?.[normalized];
