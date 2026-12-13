@@ -1,6 +1,6 @@
-import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,PARADE_ENCORE_VERSION,DESK_VERSION,DESK_TRAINING_VERSION,isDesk,deskBrief,FAST_CAREER_VERSION,FAST_TRAINING_VERSION,isFastCareer,careerBrief,isParade,paradeSponsorBeat,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=13';
-import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=13';
-import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=13';
+import {SAVE_KEY as CAREER_SAVE_KEY,PARADE_VERSION,PARADE_ENCORE_VERSION,DESK_VERSION,DESK_TRAINING_VERSION,isDesk,deskBrief,FAST_CAREER_VERSION,FAST_TRAINING_VERSION,isFastCareer,careerBrief,isParade,paradeSponsorBeat,OPEN_MAIL_VERSION,OPEN_TRAINING_VERSION,INSTINCT_VERSION,INSTINCT_TRAINING_VERSION,SUPPORT_RANKS,caseRank,careerCatalog,validateCatalog,newRun,finished,endShift,draftFor,choiceFor,replyFor,allowed,updateDraft,resolve,review,outcomeLabel,guestResolved,carryFrom,cursedUnlocked,decodeSave} from './engine.mjs?v=14';
+import {MAIL_BANK_VERSION,MAIL_BANK_FILES,mailBankCatalog} from './mail-bank.mjs?v=14';
+import {RISK_CATALOG_VERSION,rebalanceCatalog} from './risk-balance.mjs?v=14';
 const $=s=>document.querySelector(s), shell=$('.shell'), folders=$('#folders'), inbox=$('#inbox'), message=$('#message'), dialog=$('#lookup'), query=$('#query'), records=$('#records');
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const btn=(text,act,style='secondary')=>'<button class="'+style+'" type="button" data-act="'+act+'">'+text+'</button>';
@@ -20,20 +20,20 @@ const loadPack=async version=>{
  if(!packs.has(version)){
   const request=(async()=>{
    if(isParade(version)){
-    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=13')]);
+    const [base,chapter]=await Promise.all([loadPack(careerVersion),import('./parade.mjs?v=14')]);
     return chapter.paradeCatalog(base,version);
    }
    if(isDesk(version)){
     const training=version===DESK_TRAINING_VERSION;
     const [base,desk,extra]=await Promise.all([
-     loadPack(training?FAST_TRAINING_VERSION:FAST_CAREER_VERSION),import('./exception-desk.mjs?v=13'),
-     training?[]:Promise.all([import('./exception-backlot.mjs?v=13'),import('./exception-everafter.mjs?v=13')]).then(([b,e])=>[...b.backlot,...e.everafter])
+     loadPack(training?FAST_TRAINING_VERSION:FAST_CAREER_VERSION),import('./exception-desk.mjs?v=14'),
+     training?[]:Promise.all([import('./exception-backlot.mjs?v=14'),import('./exception-everafter.mjs?v=14')]).then(([b,e])=>[...b.backlot,...e.everafter])
     ]);
     return desk.exceptionDeskCatalog(base,extra,training);
    }
    if(isFastCareer(version)){
     const training=version===FAST_TRAINING_VERSION;
-    const [base,fast]=await Promise.all([loadPack(training?careerVersion:INSTINCT_VERSION),import('./career-fast.mjs?v=13')]);
+    const [base,fast]=await Promise.all([loadPack(training?careerVersion:INSTINCT_VERSION),import('./career-fast.mjs?v=14')]);
     return fast.fastCareerCatalog(base,training);
    }
    if(version===INSTINCT_VERSION||version===OPEN_MAIL_VERSION)return validateCatalog({...await loadPack(RISK_CATALOG_VERSION),version});
@@ -137,8 +137,8 @@ function renderFolders(){
  if(!r)rows=row(paradeMode?paradeWelcome:welcome,state.selected);
  else if(state.folder==='bulletins')rows=(pack.bulletins??[]).map(c=>row(c,state.selected)).join('');
  else if(state.folder==='review')rows='<p class="empty"><strong>June Alvarez</strong><br>Your shift handover</p>';
- else if(state.folder==='waiting')rows=openItems.slice().reverse().map(e=>row(byId.get(e.id),state.selected,'<span>'+esc(e.status)+'</span>')).join('');
- else if(state.folder==='sent')rows=r.entries.slice().reverse().map(e=>row(byId.get(e.id),state.selected,'<span>'+esc(e.status)+'</span>')).join('');
+ else if(state.folder==='waiting')rows=openItems.slice().reverse().map(e=>row(byId.get(e.id),state.selected,'<span>'+esc(outcomeLabel(e))+'</span>')).join('');
+ else if(state.folder==='sent')rows=r.entries.slice().reverse().map(e=>row(byId.get(e.id),state.selected,'<span>'+esc(outcomeLabel(e))+'</span>')).join('');
  else if(state.folder==='inbox'&&!finished(r))rows=r.queue.map(q=>{
   const c=byId.get(q.id),left=c.deadline?Math.max(0,q.arrived+c.deadline-r.entries.length):null;
   return row(c,state.selected,q.prior?'<span>Follow-up</span>':left!==null?'<span class="'+(!left?'late':'due')+'">'+(!left?'Window passed':'Due in '+left)+'</span>':'');
@@ -223,7 +223,7 @@ function renderCase(c,r,e=null){
   const guidance=r.mode==='training'&&e.face!==null?(e.face===1?'A natural 1 causes a setback even with help.':e.face===20?'A natural 20 succeeds on its own.':e.assistImpact?'June’s help improved what you were able to deliver.':e.assisted?'June helped, but it didn’t change this outcome.':'The die decided whether the park could deliver your reply.'):'';
   const next=r.queue[0]&&!finished(r)?'<button type="button" class="primary" data-case="'+esc(r.queue[0].id)+'">Open next email</button>':'';
   const filed='<section class="sent-reply" aria-label="Reply sent"><h2>Reply sent</h2><p>'+esc(e.reply??e.choice)+'</p></section>'+evidenceHtml;
-  const outcome='<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+(e.unchecked?(quick||paradeMode&&e.choiceId==='blue'?' · Off script':' · Unchecked'):'')+'</p><h2 id="filed" tabindex="-1">'+esc(e.status)+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+evidenceResult+award+'</section>';
+  const outcome='<section class="result" data-tier="'+esc(e.tier)+'" aria-labelledby="filed"><div class="result-title">'+(e.face===null?'':die(e.face,animate))+'<div><p class="muted">'+roll+(e.unchecked?(quick||paradeMode&&e.choiceId==='blue'?' · Off script':' · Unchecked'):'')+'</p><h2 id="filed" tabindex="-1">'+esc(outcomeLabel(e))+'</h2></div></div><p>'+esc(e.line)+'</p>'+(e.remedy?'<p><strong>Required remedy:</strong> '+esc(e.remedy)+'</p>':'')+(guidance?'<p class="muted">'+esc(guidance)+'</p>':'')+evidenceResult+award+'</section>';
   const inInbox=state.folder==='inbox';
   const actions=(inInbox?next:'')+(r.mode==='full'?btn('Share this result','share'):'');
   content=inInbox
@@ -272,9 +272,11 @@ function renderReview(r){
   '<p>'+esc(v.reason)+'</p>'+rankLine+
   (won?'<p><strong>Good call:</strong> '+esc(won.choice)+' · '+esc(won.subject)+'.</p>':'')+
   (miss?'<p><strong>Next time:</strong> '+esc(miss.reason||'Make a smaller promise you can confirm before sending.')+' <span class="muted">From “'+esc(miss.subject)+'”.</span></p>':'')+
-  (open?'<p><strong>Still on the desk:</strong> '+esc(open.subject)+'.</p>':'<p>Nothing from this shift is still open.</p>')+
+  (open?'<p><strong>Still on the desk:</strong> '+esc(open.subject)+'.</p>':'<p>No guest cases from this shift are still open.</p>')+
+  (v.busPhotoMiss?'<p><strong>Last bus:</strong> The family got home and the refund went through. The photo didn’t happen.</p>':'')+
+  (v.publicityOpen?'<p><strong>Internal follow-up:</strong> Publicity still has to decide what to do with the empty-lane photo.</p>':'')+
   (quick&&r.careerEpisode===1&&v.defining?'<p>Someone is going to take your parade reply literally tomorrow.</p>':v.pending?(paradeMode?'<p>The parade handoff wasn’t filed before you clocked out.</p>':'<p>A related message is waiting for a later draw.</p>'):'')+'</section>'+recap+
-  '<p><strong>'+r.entries.filter(e=>e.status==='Resolved').length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
+  '<p><strong>'+r.entries.filter(e=>e.id!=='desk-empty-lane'&&guestResolved(e)).length+'</strong> resolved · <strong>'+r.entries.length+' of '+r.limit+'</strong> handled</p>'+
   '<details class="review"><summary>Review breakdown</summary><ul>'+Object.entries(v.sums).map(([k,[n,max]])=>'<li>'+k[0].toUpperCase()+k.slice(1)+': '+(max?n+' / '+max:'Not applicable')+'</li>').join('')+'</ul></details>'+
   (paradeMode?'<p class="muted">Use <strong>Replay shift</strong> to try a different approach, or <a href="./">return to your career</a>.</p>':'<p class="muted">Use <strong>Start shift</strong> in the top bar to clock in'+(promoted||demoted?' as '+nextRank:'')+'.</p>')+
   (quick&&promoted?'<p class="muted">'+esc(desk?deskBrief(v.nextRank):careerBrief(v.nextRank))+'</p>':'')+
@@ -381,7 +383,7 @@ document.addEventListener('click',e=>{
  if(act==='import'){$('#import-file').click();return;}
  if(act==='share'){
   const entry=state.run?.entries.find(e=>e.id===(b.dataset.entry??state.selected));
-  if(entry)import('./share-v2.mjs?v=2').then(m=>m.openShare(entry)).catch(()=>setNotice('Sharing could not open. Try again.'));
+  if(entry)import('./share-v2.mjs?v=2').then(m=>m.openShare({...entry,status:outcomeLabel(entry).split(' · ')[0]})).catch(()=>setNotice('Sharing could not open. Try again.'));
   return;
  }
  if((b.dataset.folder||b.dataset.case||['training','shift','review','back','file'].includes(act))&&!canWrite())return;

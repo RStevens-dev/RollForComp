@@ -10,3 +10,11 @@
 **What still needs work:** the 24 new messages have a specific reason they reach this desk. Some inherited mail still reads like ordinary Guest Relations with an intake note added. The next writing pass should replace those notes with a specific mistake, promise, or disagreement instead of making them longer.
 
 **Not measured:** no current or former park workers were recruited for this audit, and mobile testing was at phone width, not on a physical phone. Use the [outside playtest guide](exception-desk-playtest.md) before drawing conclusions about authenticity or replay appeal.
+
+## Opening-shift writing pass
+
+Eleven inherited emails now name a specific first attempt. The reply outcomes use that same operational mix-up: Returns needs a show-asset tag for the singing teacup, and the pennant booth still calls “DENTAL” from its old pickup slip. These are rewrites, not new tickets.
+
+The last-bus miss now separates the completed guest remedy from the failed photo recovery and any Publicity follow-up. Review points, odds, ranks, callback timing, and saves are unchanged. The review can still critique a promise that didn’t land.
+
+Verified 66 automated checks and two full Chromium careers through both opening shifts (390 px and 1280 px, 20 career emails per playthrough), covering both bus callbacks, the filed outcome after reload, Sent, and Performance Review. A separate playthrough reproduced the original face-10 case and confirmed the new heading. No physical phone or outside workers tested. The [uncoached playtest](exception-desk-playtest.md) is still open.

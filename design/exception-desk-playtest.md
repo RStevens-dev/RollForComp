@@ -1,27 +1,25 @@
 # The Exception Desk: park-worker playtest
 
-**Goal:** find the email a former park worker would send to an old coworker. A high rating isn't enough. See whether the same testers open the next shift without being prompted.
+## What to send participants
 
-**Build:** [RollForComp on GitHub Pages](https://rstevens-dev.github.io/RollForComp/docs/). Use a private window if you already have a career save. Try the interview and the two opening shifts. The first choice about the rainy parade is supposed to show up again during your shift and when you return.
+> [Open RollForComp](https://rstevens-dev.github.io/RollForComp/docs/) like someone sent it to you. Play as long as you normally would. If you already have a save, use a private window so you start fresh.
 
-## Who to invite
+Send just that prompt and link. Don’t send this guide or explain the job, the dice, or what happens in later shifts.
 
-Aim for six to eight current or former park workers across Ride Ops or Maintenance, Entertainment, Admissions or Guest Relations, Food and Beverage, Transport, and Leads. Include two people who have never worked in a park to check that the joke is legible from the email alone.
+## Facilitator only
 
-Do not ask anyone for guest information, proprietary materials, screenshots of work systems, or real incident records. Record which department perspective they bring only if they volunteer it.
+Invite six to eight current or former park workers across different jobs (ride operations, maintenance, entertainment, admissions, guest relations, food, transport, or leads), plus two first-time players who have never worked at a park. Note department perspectives only if volunteered. Don’t collect real guest information, workplace screenshots, or private incident records.
 
-## Run it without helping
+1. Let players explore silently or narrate in their own words. Note the first choice they found interesting, the first place they hesitated, and where they stopped. Don’t tell them which mail is important.
+2. The opening covers training and two linked ten-email shifts. Observe whether the player starts the second shift without a prompt. The rain-parade decision can appear in both shifts. Don’t point out the connection or ask about it while they’re playing.
+3. If someone stops before material you need to cover, first record the stop and ask why. Then you can invite them to try another shift. Mark it as **assigned**, not voluntary.
 
-1. Give them the link and ask them to think aloud. Don't explain the contractor arrangement or dice before they see the game.
-2. Watch what they do on the first complaint, whether they notice who already touched it, and whether they'd ever choose the joke over the obvious safe reply.
-3. When a callback arrives, ask what they think caused it. End your prompts at the review and see whether they choose to start the next shift.
+## Ask after they stop
 
-## Ask after play
+- What, if anything, happened later because of something you sent?
+- Which email would you forward to your old crew? Which exact line?
+- What sounded wrong about a department’s action? Where did this start to feel like work?
+- What did you think you were allowed to promise?
+- What made you pick a reply that could backfire? What made the failure funny, if it was?
 
-- Which email would you forward to your old crew? What line did it?
-- Where did a park decision or job sound wrong?
-- What was the first time you felt you were doing paperwork again?
-- Did you understand why the outsider had this complaint and what they could actually authorize?
-- Which outcome was funny even though you lost the roll? Who was the joke on?
-
-**Go/no-go before a bigger rewrite:** look for at least four of six workers naming a specific ticket they'd forward, and most testers correctly connecting a callback to their own reply. Any access or safety action that appears to depend on luck is a blocker. An automated audit does not meet this outside-playtest bar.
+Before expanding the bank, look for at least four of six workers naming a specific email they’d forward, and most testers recognizing a callback they actually saw. Count voluntary second shifts separately. Any luck-dependent access or safety obligation is a blocker. Automated checks and internal playthroughs do not count as outside feedback.

@@ -379,6 +379,17 @@ export function resolve(pack,run,id,{testFace}={}){
  const next={...run,...(integrity?{integrity}:{}),entries:[...run.entries,e],drafts,queue:run.queue.filter(q=>q.id!==id),clock:run.clock+1,pending,calls:run.calls-Number(assisted)+Number(didRollClear||uncheckedReward),strikes:didRollClear?0:Math.min(3,run.strikes+warnings)};
  return finished(next)?next:deal(next);
 }
+// The last bus never waits. Missing the optional photo triggers the refund
+// and a Publicity callback, not an outstanding guest obligation. Derive this
+// from the filed choice so resumes need no save migration or score changes.
+export function missedBusPhoto(entry){
+ return entry?.id==='desk-last-bus'&&entry.choiceId==='king'&&entry.status!=='Resolved'&&
+  ['partial','setback','one'].includes(entry.tier);
+}
+export const guestResolved=entry=>entry.status==='Resolved'||missedBusPhoto(entry);
+export const outcomeLabel=entry=>missedBusPhoto(entry)?'Refund complete · Photo recovery missed':
+ entry.id==='desk-empty-lane'?(entry.status==='Resolved'?'Publicity follow-up filed':'Publicity still reviewing'):entry.status;
+
 export function review(run){
  const sums={resolution:[0,0],promises:[0,0],judgment:[0,0]};
  for(const e of run.entries)for(const k of Object.keys(sums))if(e.score[k]!==null){sums[k][0]+=e.score[k];sums[k][1]+=2;}
@@ -388,7 +399,10 @@ export function review(run){
  const grade=run.endedEarly?'Clocked out early':run.strikes>=3?'Shift ended early':passed?(rank?'Strong shift':'Probation passed'):ratio>=.55?(rank?'Keep practicing':'Probation extended'):'More shadowing needed';
  const nextRank=isParade(run.catalog)?rank:run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
  const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
- const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
+ const unresolved=[...latest.values()].filter(e=>e.id!=='desk-empty-lane'&&!guestResolved(e));
+ const busPhotoMiss=run.entries.some(missedBusPhoto);
+ const publicityOpen=[...latest.values()].some(e=>e.id==='desk-empty-lane'&&e.status!=='Resolved')||
+  run.pending.some(q=>q.id==='desk-empty-lane')||run.queue.some(q=>q.id==='desk-empty-lane');
  const defining=run.entries.find(e=>e.id==='career-rain-call')??run.entries.find(e=>e.id.startsWith('career-next-'));
  const rankWin=isFastCareer(run.catalog)&&run.rank>0?run.entries.find(e=>e.supportRank===run.rank&&e.status==='Resolved'&&e.score.judgment===2):null;
  const win=(defining?.status==='Resolved'&&defining.score.judgment===2?defining:null)??rankWin??run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
@@ -397,7 +411,7 @@ export function review(run){
  const reason=run.endedEarly?'You ended the shift before the inbox was clear.':run.strikes>=3?'Three uncleared warnings ended the shift.':passed?'You kept enough guest commitments and made sound judgment calls.':
   judgmentMax&&judged/judgmentMax<.75?'Judgment held this review back. Make fewer promises until you know which department can deliver them.':
   'Too many plans ended without a confirmed next step. Try a reply the resort can deliver before the guest leaves.';
- return {grade,rank,nextRank,sums,unresolved,win,miss,reason,defining,pending:run.pending.length+(run.strikes>=3||run.endedEarly?run.queue.filter(q=>q.prior).length:0)};
+ return {grade,rank,nextRank,sums,unresolved,win,miss,reason,defining,busPhotoMiss,publicityOpen,pending:run.pending.length+(run.strikes>=3||run.endedEarly?run.queue.filter(q=>q.prior).length:0)};
 }
 export function decodeSave(raw,pack){
  const s=JSON.parse(raw);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 import {allowed,careerCatalog,carryFrom,caseRank,decodeSave,DESK_VERSION,DESK_TRAINING_VERSION,
- deskBrief,finished,INSTINCT_VERSION,newRun,resolve,review,updateDraft} from '../docs/engine.mjs';
+ deskBrief,finished,guestResolved,outcomeLabel,INSTINCT_VERSION,newRun,resolve,review,updateDraft} from '../docs/engine.mjs';
 import {mailBankCatalog,MAIL_BANK_FILES} from '../docs/mail-bank.mjs';
 import {rebalanceCatalog} from '../docs/risk-balance.mjs';
 import {fastCareerCatalog} from '../docs/career-fast.mjs';
@@ -43,16 +43,40 @@ test('18 new opening emails and six reachable replies, balanced across the two p
  assert.equal(pack.cases.filter(c=>c.direct).length,2);
  assert.ok(pack.cases.every(c=>c.direct||c.referral));
 });
-test('first pass moves existing facts without adding artefacts or removing a reply',()=>{
+const revisedIds=['wet-credits','umbrella-rollcall','gen-noisy-teacup','towel-dragon','gen-wet-photo-envelope',
+ 'gen-pancake-mayor','postcard','gen-pennant-ink','castle-echo','souvenir-migration','soundstage-bread'];
+const withoutCopy=({outcomes,...choice})=>choice;
+test('guided-shift copy rewrites eleven real handoffs without changing choice mechanics',()=>{
+ const rewritten=[];
  for(const c of old.cases){
   const next=byId.get(c.id);
   assert.ok(next&&!next.direct&&next.referral);
   assert.equal(next.body,c.body);
   assert.equal(next.records.length,0);
-  assert.deepEqual(next.choices,c.choices);
-  for(const fact of c.fastFacts??[])assert.ok(next.fastFacts.includes(fact)||next.referral===fact,c.id);
+  assert.deepEqual(next.choices.map(withoutCopy),c.choices.map(withoutCopy),c.id);
+  if(revisedIds.includes(c.id)){
+   assert.equal(next.referralDetail,'authored');
+   assert.equal(next.fastFacts.length,1);
+   assert.notEqual(next.referral,c.fastFacts[0]);
+   let changed=false;
+   next.choices.forEach((o,i)=>{
+    const before=c.choices[i].outcomes;
+    if(o.outcomes===before)return;
+    changed=true;
+    for(const tier of ['partial','setback','one'])assert.notEqual(o.outcomes[tier],before[tier],c.id+': '+tier);
+    assert.equal(o.outcomes.success,before.success);
+    assert.equal(o.outcomes.twenty,before.twenty);
+   });
+   assert.ok(changed,c.id);
+   rewritten.push(c.id);
+  }else{
+   assert.deepEqual(next.choices,c.choices);
+   for(const fact of c.fastFacts??[])assert.ok(next.fastFacts.includes(fact)||next.referral===fact,c.id);
+  }
  }
+ assert.deepEqual(rewritten.sort(),[...revisedIds].sort());
 });
+
 test('each new option plays without evidence, resolves both natural faces, and retains its follow-through',()=>{
  for(const c of originals)for(const o of c.choices){
   for(const face of [1,10,20]){
@@ -93,4 +117,32 @@ test('new desk career preserves two linked shifts with flagship threads, rank pr
  assert.equal(decodeSave(raw,old).run.rank,2);
  assert.throws(()=>decodeSave(raw,pack));
  assert.equal(newRun(pack,'next','full',carryFrom(pinned),2).rank,2);
+});
+
+test('last bus scores the optional gamble separately from the completed guest remedy',()=>{
+ for(const id of ['refund','king','hotel'])for(const face of [1,10,20]){
+  const r=send(newRun(pack,'bus-audit'),'career-rain-call','ballroom',20);
+  const next=send(r,'desk-last-bus',id,face);
+  const e=next.entries.at(-1),v=review(next);
+  const missed=id==='king'&&face!==20;
+  assert.ok(guestResolved(e));
+  assert.equal(v.unresolved.some(item=>item.id===e.id),false);
+  assert.equal(v.busPhotoMiss,missed);
+  assert.equal(v.publicityOpen,missed);
+  assert.equal(e.score.resolution,missed?0:2);
+  assert.equal(e.score.promises,face===20||face===10&&id!=='king'?2:0);
+  assert.equal(e.status,missed?'Still open':'Resolved');
+  if(missed){
+   assert.match(outcomeLabel(e),/^Refund complete · Photo recovery missed$/);
+   assert.equal(next.pending.at(-1).id,'desk-empty-lane');
+   assert.equal(e.warnings,face===1?2:1);
+  }else assert.equal(outcomeLabel(e),'Resolved');
+  assert.deepEqual(decodeSave(JSON.stringify({schema:1,screen:'run',run:next}),pack).run.entries.at(-1),e);
+ }
+ const run=newRun(pack,'publicity-audit');
+ const result=send({...run,queue:[{id:'desk-empty-lane',arrived:0,prior:{root:'desk-last-bus'}}],pool:[]},'desk-empty-lane','archive',1);
+ const e=result.entries[0];
+ assert.equal(outcomeLabel(e),'Publicity still reviewing');
+ assert.equal(review(result).publicityOpen,true);
+ assert.ok(!review(result).unresolved.length);
 });
