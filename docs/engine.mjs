@@ -10,6 +10,16 @@ export const OPEN_MAIL_VERSION='wonderland-v6';
 export const OPEN_TRAINING_VERSION='wonderland-training-v6';
 export const INSTINCT_VERSION='wonderland-v7';
 export const INSTINCT_TRAINING_VERSION='wonderland-training-v7';
+export const FAST_CAREER_VERSION='wonderland-v8';
+export const FAST_TRAINING_VERSION='wonderland-training-v8';
+export const isFastCareer=version=>version===FAST_CAREER_VERSION||version===FAST_TRAINING_VERSION;
+const careerOpening=[
+ ['career-rain-call','career-sock-desk','wet-credits','gen-bench-under-eaves','umbrella-rollcall','career-fog','gen-noisy-teacup','towel-dragon','gen-wet-photo-envelope'],
+ ['career-corporate','career-receipt','gen-frog-lectern','gen-pancake-mayor','postcard','gen-pennant-ink','castle-echo','souvenir-migration','soundstage-bread']
+];
+const careerNames=['The Rain Check','The Morning After'];
+const supportBriefs=['One guest, one wonderfully small disaster.','Fix the mess without asking June to write the reply for you.', 'Make two departments agree on what the guest actually gets.','Decide what the whole resort is willing to put in writing.'];
+export const careerBrief=rank=>supportBriefs[rank];
 export const PARADE_VERSION='wonderland-parade-v1';
 export const PARADE_ENCORE_VERSION='wonderland-parade-v2';
 export const isParade=version=>version===PARADE_VERSION||version===PARADE_ENCORE_VERSION;
@@ -24,9 +34,9 @@ export function paradeSponsorBeat(run){
 }
 
 const paradeOpeners=['gus','curtain','crown','drum','sign','hood','caption','ferry','credit'].map(id=>'parade-'+id);
-const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||isParade(version);
+const hiddenEvidence=version=>version===INSTINCT_VERSION||version===INSTINCT_TRAINING_VERSION||isParade(version)||isFastCareer(version);
 const openMail=version=>hiddenEvidence(version)||version===OPEN_MAIL_VERSION||version===OPEN_TRAINING_VERSION;
-const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||isParade(version);
+const tracksIntegrity=version=>version===RISK_CATALOG||version===OPEN_MAIL_VERSION||version===INSTINCT_VERSION||isParade(version)||version===FAST_CAREER_VERSION;
 const rotatesOpeners=version=>version==='wonderland-v4'||tracksIntegrity(version);
 const validIntegrity=v=>v&&Number.isSafeInteger(v.soul)&&v.soul>=0&&v.soul<=1000000000&&
  Number.isSafeInteger(v.retained)&&v.retained>=0&&v.retained<=v.soul*2;
@@ -53,13 +63,13 @@ export function validateCatalog(pack){
    if(!o.id||opts.has(o.id)||!o.label||!(o.detail||(rotatesOpeners(pack.version)&&o.draft))||!statuses.includes(o.status)||!o.outcomes.success||!(o.requires??[]).every(x=>rs.has(x)))fail('Invalid reply: '+c.id);
    opts.add(o.id);
    if(o.evidenceImpact!==undefined&&(!Number.isInteger(o.evidenceImpact)||!o.evidenceImpact||Math.abs(o.evidenceImpact)>4))fail('Invalid evidence impact: '+c.id);
-   if(o.uncheckedTarget!==undefined&&(!isParade(pack.version)||!Number.isInteger(o.uncheckedTarget)||o.uncheckedTarget<2||o.uncheckedTarget>20||o.target===null))fail('Invalid unchecked target: '+c.id);
+   if(o.uncheckedTarget!==undefined&&(!isParade(pack.version)&&!isFastCareer(pack.version)||!Number.isInteger(o.uncheckedTarget)||o.uncheckedTarget<2||o.uncheckedTarget>20||o.target===null))fail('Invalid unchecked target: '+c.id);
    if(o.filedFollow&&o.filedFollow!==o.follow?.success)fail('Invalid filed follow-up: '+c.id);
    if(o.clueDraft&&(!rs.has(o.clueDraft.record)||typeof o.clueDraft.text!=='string'||!o.clueDraft.text.trim()))fail('Invalid draft clue: '+c.id);
    if(o.judgment!==undefined&&![0,1,2].includes(o.judgment))fail('Invalid judgment: '+c.id);
    if(o.target!==null&&(!Number.isInteger(o.target)||o.target<2||o.target>20||!o.outcomes.partial||!o.outcomes.setback))fail('Invalid check: '+c.id);
    if((c.kind==='verification'||c.kind==='escalation')&&(o.target!==null||o.status==='Resolved'))fail('Policy case cannot be closed by a roll');
-   if(c.remedy&&!(o.requires??[]).includes(c.remedy.record))fail('Entitlement missing evidence gate: '+c.id);
+   if(c.remedy&&!isFastCareer(pack.version)&&!(o.requires??[]).includes(c.remedy.record))fail('Entitlement missing evidence gate: '+c.id);
   }
   if(c.deadline&&(!Number.isInteger(c.deadline)||c.deadline<1||c.choices.every(o=>o.expires)))fail('Invalid deadline');
  }
@@ -79,6 +89,7 @@ export function validateCatalog(pack){
  }
  if(pack.cases.filter(c=>c.training).length!==1||pack.cases.filter(c=>!c.training&&!c.callback).length<SHIFT_LENGTH)fail('Missing training or full shift');
  if(rulesFor(pack.version)>=3&&SUPPORT_RANKS.slice(1).some((_,i)=>pack.cases.filter(c=>!c.callback&&caseRank(c)===i+1).length<2))fail('Each promoted rank needs at least two opening cases');
+ if(pack.version===FAST_CAREER_VERSION&&!careerOpening.flat().every(id=>ids.has(id)&&!ids.get(id).callback))fail('Missing opening career email');
  if(pack.version===PARADE_ENCORE_VERSION&&(!ids.get('parade-sponsor-late')?.callback||
   !ids.get('parade-curtain')?.choices.every(o=>['success','partial','setback','one','twenty'].every(tier=>o.follow?.[tier]?.startsWith('parade-sponsor-')))))fail('Missing sponsored parade thread');
  if(isParade(pack.version)&&(!paradeOpeners.filter(id=>pack.version===PARADE_VERSION||id!=='parade-credit').every(id=>ids.has(id)&&!ids.get(id).callback)||
@@ -104,7 +115,7 @@ export function allowed(run,c,o){
  const expired=!!(o.expires&&c.deadline&&run.entries.length>=item.arrived+c.deadline);
  // The parade puts its clues in the email. Only the explicit rush reply
  // uses the unchecked risk rules; there is nothing to open or collect.
- if(isParade(run.catalog)){
+ if(isParade(run.catalog)||isFastCareer(run.catalog)){
   if(o.sponsorOnly&&(!paradeIsFinal(c.id)||!paradeSponsorBeat(run)?.live))return {ok:false,reason:'There’s no sponsor placement on the finale.'};
   const offScript=o.uncheckedTarget!==undefined;
   return {ok:true,expired,checked:!offScript,unchecked:offScript,missing:[]};
@@ -142,6 +153,27 @@ export function deal(run){
    next.queue.push({id,arrived:next.entries.length,...(report?{prior:report.prior}:{})});
    continue;
   }
+  if(next.careerEpisode){
+   if(next.pool[0]===EARLY_EXIT_EMAIL){
+    next.queue.push({id:next.pool.shift(),arrived:next.entries.length});
+    continue;
+   }
+   if(next.careerEpisode===2&&next.handoff){
+    next.queue.push({id:next.handoff.id,arrived:next.entries.length,...(next.handoff.prior?{prior:next.handoff.prior}:{})});
+    next.handoff=null;
+    continue;
+   }
+   const index=next.careerEpisode===1?next.pending.findIndex(p=>p.prior?.id==='career-rain-call'&&
+    (next.entries.length===SHIFT_LENGTH-1||next.entries.length>=4&&p.after<=next.clock)):-1;
+   if(index!==-1){
+    const [p]=next.pending.splice(index,1);
+    next.queue.push({id:p.id,arrived:next.entries.length,prior:p.prior});
+    continue;
+   }
+   const id=next.pool.shift();if(!id)break;
+   next.queue.push({id,arrived:next.entries.length});
+   continue;
+  }
   // A promoted shift opens with two rank-specific emails and one lower-rank email.
   // The normal callback draw resumes as each of those first emails is handled.
   const eligible=next.pool[0]===EARLY_EXIT_EMAIL||(next.rules>=3&&next.rank>0&&slot<WINDOW)?[]:next.pending.filter(p=>p.after<=next.clock);
@@ -165,13 +197,15 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
  if(rules<3||mode==='training')rank=0;
  if(!validRank(rank))throw Error('Unknown support rank');
  const accessible=pack.cases.filter(c=>caseRank(c)<=rank);
- const cases=accessible.filter(c=>!c.training&&!c.callback&&!c.event);
+ const cases=accessible.filter(c=>!c.training&&!c.callback&&!c.event&&!c.story);
+ const careerEpisode=pack.version===FAST_CAREER_VERSION&&mode==='full'?
+  carry?.careerEpisode===1?2:rank===0&&(!carry||carry.firstCareer)?1:null:null;
  const openers=new Set(cases.map(c=>c.id));
  const seen=rotatesOpeners(pack.version)?[...new Set((carry?.seen??[]).filter(id=>openers.has(id)))]:[];
  const recency=new Map(seen.map((id,i)=>[id,i]));
  let pool=mode==='training'?[accessible.find(c=>c.training).id]:cases.map(c=>c.id).sort((a,b)=>(recency.get(a)??-1)-(recency.get(b)??-1)||hash(seed+'|'+a)-hash(seed+'|'+b)||a.localeCompare(b));
  if(isParade(pack.version))pool=paradeOpeners.filter(id=>pack.version!==PARADE_ENCORE_VERSION||id!=='parade-credit');
- if(!isParade(pack.version)&&mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
+ if(!isParade(pack.version)&&!isFastCareer(pack.version)&&mode==='full'&&rules>=2&&(!carry||carry.trainingCall)&&rank===0){
   const lead=['duke','animatronic-transfer','badge'].filter(id=>pool.includes(id));
   pool=[...lead,...pool.filter(id=>!lead.includes(id))];
  }
@@ -181,15 +215,58 @@ export function newRun(pack,seed,mode='full',carry=null,rank=0){
   const lead=[same[0],lower,same[1]];
   pool=[...lead,...pool.filter(id=>!lead.includes(id))];
  }
+ let dutyFocus=null;
+ if(careerEpisode){
+  pool=[...careerOpening[careerEpisode-1]];
+  if(careerEpisode===2&&rank>0){
+   const rankMails=rank===1?['parade-quiet-lap','resort-anniversary-pie']:cases.filter(c=>caseRank(c)===rank).slice(0,2).map(c=>c.id);
+   pool.splice(2,2,...rankMails);
+  }
+  dutyFocus=careerNames[careerEpisode-1];
+ }else if(pack.version===FAST_CAREER_VERSION){
+  // Keep unseen mail first and interleave a seeded park/land cluster with the wider resort.
+  // Senior shifts cluster around their own rank where eligible and retain the lower desk.
+  const byId=new Map(cases.map(c=>[c.id,c]));
+  const unfiled=pool.filter(id=>!recency.has(id));
+  const seedPool=unfiled.length>=SHIFT_LENGTH?unfiled:pool;
+  const groups=new Map();
+  for(const id of seedPool){
+   const c=byId.get(id),key=c.park+'|'+c.land;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(id);
+  }
+  const viable=[...groups].filter(([,ids])=>ids.length>=4&&(!rank||ids.some(id=>caseRank(byId.get(id))===rank)));
+  if(viable.length){
+   const [,group]=viable[Math.floor(unit(seed+'|duty')*viable.length)];
+   dutyFocus=byId.get(group[0]).land;
+   const lead=rank?pool.slice(0,3):[];
+   const focus=group.filter(id=>!lead.includes(id)).slice(0,4);
+   if(focus.length>=2){
+    const rest=pool.filter(id=>!focus.includes(id)&&!lead.includes(id));
+    pool=[...lead,focus[0],...rest.splice(0,1),focus[1],...rest.splice(0,1),...focus.slice(2),...rest];
+   }
+  }
+ }
  if(mode==='full'&&carry?.exitNotice&&accessible.some(c=>c.id===EARLY_EXIT_EMAIL))pool.unshift(EARLY_EXIT_EMAIL);
- const known=new Set(accessible.filter(c=>c.callback).map(c=>c.id));
- return deal({rules,catalog:pack.version,...(rules>=3?{rank}:{}),...(rotatesOpeners(pack.version)?{seen}:{}),...(tracksIntegrity(pack.version)?{integrity:validIntegrity(carry?.integrity)?{...carry.integrity}:{soul:0,retained:0}}:{}),seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2+(carry?.trainingCall??0),strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
+ const known=new Set(accessible.filter(c=>c.callback&&(!isFastCareer(pack.version)||!c.story)).map(c=>c.id));
+ return deal({rules,catalog:pack.version,...(careerEpisode?{careerEpisode,handoff:careerEpisode===2?(carry?.careerHandoff??{id:'career-next-none'}):null}:{}),...(dutyFocus?{dutyFocus}:{}),...(rules>=3?{rank}:{}),...(rotatesOpeners(pack.version)?{seen}:{}),...(tracksIntegrity(pack.version)?{integrity:validIntegrity(carry?.integrity)?{...carry.integrity}:{soul:0,retained:0}}:{}),seed,mode,limit:mode==='training'?1:SHIFT_LENGTH,pool,queue:[],entries:[],drafts:{},calls:mode==='training'?1:2+(carry?.trainingCall??0),strikes:0,clock:carry?.clock??0,pending:(carry?.pending??[]).filter(x=>known.has(x.id)),misses:carry?.misses??0,callbacks:0});
 }
 export function carryFrom(run){
- if(run?.mode==='training'&&openMail(run.catalog)&&run.entries.some(e=>e.uncheckedReward))return {trainingCall:1};
+ if(run?.mode==='training'){
+  const earned=openMail(run.catalog)&&run.entries.some(e=>e.uncheckedReward);
+  if(isFastCareer(run.catalog))return {firstCareer:true,trainingCall:earned?1:0};
+  if(earned)return {trainingCall:1,firstCareer:true};
+  return null;
+ }
  if(run?.mode!=='full')return null;
  const filed=new Set(run.entries.filter(e=>!e.prior).map(e=>e.id));
+ const decision=run.careerEpisode===1?run.entries.find(e=>e.id==='career-rain-call'):null;
+ const careerHandoff=decision?{
+  id:'career-next-'+decision.choiceId,
+  prior:{id:decision.id,root:decision.id,subject:decision.subject,choice:decision.choice,reply:decision.reply,status:decision.status}
+ }:null;
  return {
+  ...(run.careerEpisode?{careerEpisode:run.careerEpisode,careerHandoff}:{}),
   clock:run.clock,misses:run.misses,exitNotice:run.endedEarly===true,integrity:run.integrity,
   pending:[...run.pending,...run.queue.filter(q=>q.prior).map(q=>({id:q.id,prior:q.prior,after:run.clock}))],
   seen:[...(run.seen??[]).filter(id=>!filed.has(id)),...filed]
@@ -220,8 +297,8 @@ function evidenceFit(c,o,d){
  if(o.refundAction==='deny'||o.judgment===0)return -4;
  if(o.refundAction==='short')return -2;
  if(o.refundAction==='full')return 2;
- if(o.clueDraft&&d.records.includes(o.clueDraft.record))return 4;
- if(!o.requires?.length)return 1;
+ if(o.evidenceReady||o.clueDraft&&d.records.includes(o.clueDraft.record))return 4;
+ if(!o.hadClue&&!o.requires?.length)return 1;
  return 1+hash(c.id+'|evidence|'+o.id)%4;
 }
 export function resolve(pack,run,id,{testFace}={}){
@@ -258,10 +335,11 @@ export function resolve(pack,run,id,{testFace}={}){
  const reply=replyFor(c,o,d);
  const solo=face+evidenceBonus>=target?'success':face+evidenceBonus>=target-2?'partial':'setback';
  const assistImpact=assisted&&!expired&&face!==1&&face!==20&&solo!==tier;
- const judgment=run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2);
+ const judgment=run.rules===1?(o.id==='verify'?1:2):o.judgment??(rolled&&o.target>=16&&!(o.evidenceReady||o.clueDraft&&d.records.includes(o.clueDraft.record))?1:o.id==='verify'?1:2);
  const e={id,subject:c.subject,choice:o.label,choiceId:o.id,face,tier,status,line,remedy,assisted,assistImpact,reply,
   ...(openMail(run.catalog)?{unchecked,uncheckedReward,warnings,...(hiddenEvidence(run.catalog)?{}:{evidenceBonus})}:{}),
-  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?(isParade(run.catalog)?'The rush to get the photo before curtain left the sponsor’s concern unresolved.':'The reply went out without checking the records and came back unresolved.'):o.reason??'',
+  ...(isFastCareer(run.catalog)?{supportRank:caseRank(c)}:{}),
+  reason:expired?'The reply promised something after its deadline.':uncheckedMiss?(isFastCareer(run.catalog)?'The gamble didn’t land. The other desk couldn’t deliver what you sent.':isParade(run.catalog)?'The rush to get the photo before curtain left the sponsor’s concern unresolved.':'The reply went out without checking the records and came back unresolved.'):o.reason??'',
   prior:run.queue.find(q=>q.id===id)?.prior??null,
   score:{resolution:status==='Resolved'?2:status==='Partial'?1:status==='Handed off'||status==='Pending verification'?null:0,promises:rolled?(normalized==='success'?2:normalized==='partial'?1:0):null,judgment:uncheckedMiss||expired?0:judgment}};
  const pending=run.pending.slice(),follow=expired?(run.catalog===PARADE_ENCORE_VERSION&&id==='parade-curtain'?'parade-sponsor-late':null):o.filedFollow??(unchecked&&o.target===null?o.follow?.success:undefined)??o.follow?.[tier]??o.follow?.[normalized];
@@ -288,13 +366,15 @@ export function review(run){
  const nextRank=isParade(run.catalog)?rank:run.endedEarly?Math.max(0,rank-1):run.mode==='full'&&finished(run)&&run.strikes<3&&passed?Math.min(rank+1,SUPPORT_RANKS.length-1):rank;
  const latest=new Map();for(const e of run.entries)latest.set(e.prior?.root??e.prior?.id??e.id,e);
  const unresolved=[...latest.values()].filter(e=>e.status!=='Resolved');
- const win=run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
+ const defining=run.entries.find(e=>e.id==='career-rain-call')??run.entries.find(e=>e.id.startsWith('career-next-'));
+ const rankWin=isFastCareer(run.catalog)&&run.rank>0?run.entries.find(e=>e.supportRank===run.rank&&e.status==='Resolved'&&e.score.judgment===2):null;
+ const win=(defining?.status==='Resolved'&&defining.score.judgment===2?defining:null)??rankWin??run.entries.find(e=>e.status==='Resolved'&&e.score.judgment===2)??run.entries.find(e=>e.status==='Handed off'&&e.score.judgment===2);
  const miss=run.entries.find(e=>e.score.judgment===0)??run.entries.find(e=>e.score.judgment===1)??run.entries.find(e=>e.score.promises===0);
  const [judged,judgmentMax]=sums.judgment;
  const reason=run.endedEarly?'You ended the shift before the inbox was clear.':run.strikes>=3?'Three uncleared warnings ended the shift.':passed?'You kept enough guest commitments and made sound judgment calls.':
   judgmentMax&&judged/judgmentMax<.75?'Judgment held this review back. Make fewer promises until you know which department can deliver them.':
   'Too many plans ended without a confirmed next step. Try a reply the resort can deliver before the guest leaves.';
- return {grade,rank,nextRank,sums,unresolved,win,miss,reason,pending:run.pending.length+(run.strikes>=3||run.endedEarly?run.queue.filter(q=>q.prior).length:0)};
+ return {grade,rank,nextRank,sums,unresolved,win,miss,reason,defining,pending:run.pending.length+(run.strikes>=3||run.endedEarly?run.queue.filter(q=>q.prior).length:0)};
 }
 export function decodeSave(raw,pack){
  const s=JSON.parse(raw);
@@ -309,6 +389,8 @@ export function decodeSave(raw,pack){
    ['resolution','promises','judgment'].every(k=>[null,0,1,2].includes(e.score[k]))&&[null,...Array.from({length:20},(_,i)=>i+1)].includes(e.face)&&statuses.includes(e.status))||!Array.isArray(r.queue)||r.queue.length>WINDOW||
   !r.queue.every(q=>ids.has(q.id))||!Array.isArray(r.pool)||!r.pool.every(id=>ids.has(id))||
   !Array.isArray(r.pending)||!r.pending.every(q=>ids.has(q.id)&&Number.isInteger(q.after))||!r.drafts||typeof r.drafts!=='object'||Array.isArray(r.drafts)||!Object.entries(r.drafts).every(([id,d])=>ids.has(id)&&d&&Array.isArray(d.records)&&d.records.every(x=>typeof x==='string'))||!Number.isInteger(r.clock)||!Number.isInteger(r.calls)||!Number.isInteger(r.strikes)||
+  (r.careerEpisode!==undefined&&(pack.version!==FAST_CAREER_VERSION||![1,2].includes(r.careerEpisode)))||
+  (r.handoff!=null&&(r.careerEpisode!==2||!['career-next-none','career-next-ballroom','career-next-shuttle','career-next-cancel'].includes(r.handoff.id)))||
   (r.endedEarly!==undefined&&(typeof r.endedEarly!=='boolean'||(r.endedEarly&&(r.mode!=='full'||r.entries.length>=r.limit||r.strikes>=3))))||
   (tracksIntegrity(r.catalog)&&!validIntegrity(r.integrity))||
   (rotatesOpeners(r.catalog)&&(!Array.isArray(r.seen)||new Set(r.seen).size!==r.seen.length||!r.seen.every(id=>ids.has(id))))||

@@ -59,3 +59,10 @@ The Send button never requires a record check. Checking the records lets you see
 ### Play The Wrong Parade
 
 Open **Help and settings → Play The Wrong Parade**, or visit [the assignment directly](https://rstevens-dev.github.io/RollForComp/docs/?shift=parade). It’s a separate ten-email shift about two parks trying to put one animatronic king on the right stage. Every clue is in the email itself, with no records to open. The sponsor writes back about your photo call mid-shift, and the final email picks up both that thread and what you wrote about Gus. Replay it to try a different reply; the career save, rank, and dice aren’t affected.
+
+
+### Career pacing
+
+The first full shift, **The Rain Check**, starts with a parade you have to move or cancel. The second, **The Morning After**, opens with a response to what you wrote. The rest of the career draws a mix of related and standalone emails from the same 350 openings and 132 playable follow-ups. Clues are in the email itself. Pick a reply and roll; a few replies deliberately go off script, with no separate step for looking up records.
+
+Active shifts keep their original mail and rules. The new format starts with the next shift without clearing rank, saved progress, or earned dice. To try the new opening without touching an existing career, open the game in a private window.
